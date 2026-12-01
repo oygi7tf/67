@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>صندوق الرسائل الواردة</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: #f4f6f9;
+      min-height: 100vh;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #messages-container {
+      width: 100%;
+      max-width: 600px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .message-card {
+      background: #ffffff;
+      border-right: 4px solid #2563eb;
+      border-radius: 10px;
+      padding: 16px 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      animation: slideIn 0.3s ease-out;
+    }
+
+    .message-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #64748b;
+      margin-bottom: 8px;
+    }
+
+    .message-body {
+      font-size: 16px;
+      color: #1e293b;
+      line-height: 1.5;
+      word-wrap: break-word;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- حاوية الرسائل (تبدأ فارغة تماماً) -->
+  <div id="messages-container"></div>
+
+  <script>
+    const container = document.getElementById('messages-container');
+
+    // دالة لإضافة رسالة جديدة إلى الشاشة
+    function addMessage(sender, text) {
+      const card = document.createElement('div');
+      card.className = 'message-card';
+
+      const time = new Date().toLocaleTimeString('ar-SA', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+
+      card.innerHTML = `
+        <div class="message-header">
+          <span><strong>المرسل:</strong> ${sender}</span>
+          <span>${time}</span>
+        </div>
+        <div class="message-body"></div>
+      `;
+
+      // استخدام textContent لحماية الصفحة من الأكواد الضارة
+      card.querySelector('.message-body').textContent = text;
+      container.prepend(card);
+    }
+
+    // 1. استقبال الرسائل عبر postMessage (عند فتح الموقع داخل نافذة منبثقة أو iframe)
+    window.addEventListener('message', (event) => {
+      if (event.data && event.data.text) {
+        addMessage(event.data.sender || 'الموقع الآخر', event.data.text);
+      }
+    });
+
+    // 2. استقبال الرسائل عبر BroadcastChannel (إذا كان الموقعان على نفس النطاق في تبويبين مختلفين)
+    const channel = new BroadcastChannel('site_messages_channel');
+    channel.onmessage = (event) => {
+      if (event.data && event.data.text) {
+        addMessage(event.data.sender || 'الموقع الآخر', event.data.text);
+      }
+    };
+
+    // 3. استقبال البيانات عبر الرابط مباشرة (URL Parameters) مثل: ?sender=موقعي&msg=مرحبا
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('msg')) {
+      addMessage(params.get('sender') || 'الموقع الآخر', params.get('msg'));
+    }
+  </script>
+
+</body>
+</html>
