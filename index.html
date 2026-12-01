@@ -57,11 +57,6 @@
       box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
       overflow: hidden;
       animation: slideIn 0.25s ease-out;
-      transition: box-shadow 0.2s ease, transform 0.15s ease;
-    }
-
-    .message-card:hover {
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1);
     }
 
     .message-card.unread {
@@ -196,13 +191,6 @@
       background: #cbd5e1;
     }
 
-    .raw-text {
-      font-size: 13px;
-      color: #64748b;
-      line-height: 1.5;
-      word-wrap: break-word;
-    }
-
     @keyframes slideIn {
       from {
         opacity: 0;
@@ -222,41 +210,28 @@
     <span class="badge" id="msg-count">0 رسالة</span>
   </div>
 
-  <!-- حاوية الرسائل (تبدأ فارغة تماماً) -->
   <div id="messages-container"></div>
 
   <script>
+    // ضع نفس رابط قاعدة بيانات Firebase Realtime Database هنا
+    const DB_URL = 'https://YOUR-PROJECT-ID-default-rtdb.firebaseio.com';
+
     const container = document.getElementById('messages-container');
     const countBadge = document.getElementById('msg-count');
+    const renderedIds = new Set();
     let totalMessages = 0;
 
     function updateCount() {
       countBadge.textContent = `${totalMessages} ${totalMessages === 1 ? 'رسالة' : 'رسائل'}`;
     }
 
-    // استخراج اسم المستخدم وكلمة المرور من الحقول المباشرة أو من النص المرسل
-    function extractCredentials(data) {
-      let username = data.username || '';
-      let password = data.password || '';
-      const rawText = String(data.text || '');
+    function addMessage(id, data) {
+      if (id && renderedIds.has(id)) return;
+      if (id) renderedIds.add(id);
 
-      if (!username) {
-        const userMatch = rawText.match(/اسم المستخدم\s*[:：]\s*([^|\n]+)/i);
-        if (userMatch) username = userMatch[1].trim();
-      }
-
-      if (!password) {
-        const passMatch = rawText.match(/كلمة المرور\s*[:：]\s*([^|\n]+)/i);
-        if (passMatch) password = passMatch[1].trim();
-      }
-
-      return { username, password, rawText };
-    }
-
-    // دالة لإضافة رسالة جديدة بشكل تنبيه قابل للفتح عند الضغط
-    function addMessage(sender, payloadData) {
-      const data = typeof payloadData === 'string' ? { text: payloadData } : (payloadData || {});
-      const { username, password, rawText } = extractCredentials(data);
+      const username = data.username || '';
+      const password = data.password || '';
+      const sender = data.sender || 'صفحة التسجيل';
 
       totalMessages += 1;
       updateCount();
@@ -264,7 +239,7 @@
       const card = document.createElement('div');
       card.className = 'message-card unread';
 
-      const time = new Date().toLocaleTimeString('ar-SA', {
+      const time = new Date(data.createdAt || Date.now()).toLocaleTimeString('ar-SA', {
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit'
@@ -278,14 +253,14 @@
             <span class="dot"></span>
             <span class="sender-name"></span>
           </div>
-          <div class="summary-sub">رسالة جديدة واردة — اضغط للفتح وعرض البيانات</div>
+          <div class="summary-sub">رسالة جديدة واردة — اضغط لفتح وعرض البيانات</div>
         </div>
         <div class="summary-meta">
           <span>${time}</span>
           <span class="chevron">▼</span>
         </div>
       `;
-      summaryHeader.querySelector('.sender-name').textContent = sender || 'المرسل: غير محدد';
+      summaryHeader.querySelector('.sender-name').textContent = sender;
 
       const detailsBox = document.createElement('div');
       detailsBox.className = 'message-details';
@@ -335,14 +310,6 @@
       credBox.appendChild(passRow);
       detailsBox.appendChild(credBox);
 
-      if (rawText) {
-        const rawEl = document.createElement('div');
-        rawEl.className = 'raw-text';
-        rawEl.textContent = rawText;
-        detailsBox.appendChild(rawEl);
-      }
-
-      // فتح أو إغلاق الرسالة عند الضغط على بطاقة الملخص
       summaryHeader.addEventListener('click', () => {
         card.classList.toggle('open');
         card.classList.remove('unread');
@@ -355,30 +322,47 @@
       container.prepend(card);
     }
 
-    // 1. استقبال الرسائل عبر postMessage
-    window.addEventListener('message', (event) => {
-      if (event.data && (event.data.text || event.data.username || event.data.password)) {
-        addMessage(event.data.sender || 'الموقع الآخر', event.data);
-      }
-    });
+    // الاستماع الفوري للرسائل الجديدة عبر Server-Sent Events من Firebase REST
+    function listenToMessages() {
+      if (!DB_URL || DB_URL.includes('YOUR-PROJECT-ID')) return;
 
-    // 2. استقبال الرسائل عبر BroadcastChannel
-    const channel = new BroadcastChannel('site_messages_channel');
-    channel.onmessage = (event) => {
-      if (event.data && (event.data.text || event.data.username || event.data.password)) {
-        addMessage(event.data.sender || 'الموقع الآخر', event.data);
-      }
-    };
+      const streamUrl = `${DB_URL}/messages.json`;
+      const eventSource = new EventSource(streamUrl);
 
-    // 3. استقبال البيانات عبر الرابط مباشرة (URL Parameters)
-    const params = new URLSearchParams(window.location.search);
-    if (params.has('msg') || params.has('user') || params.has('pass')) {
-      addMessage(params.get('sender') || 'الموقع الآخر', {
-        username: params.get('user') || '',
-        password: params.get('pass') || '',
-        text: params.get('msg') || ''
+      eventSource.addEventListener('put', (event) => {
+        try {
+          const parsed = JSON.parse(event.data);
+          if (!parsed || !parsed.data) return;
+
+          if (parsed.path === '/') {
+            Object.entries(parsed.data).forEach(([id, item]) => {
+              if (item) addMessage(id, item);
+            });
+          } else {
+            const id = parsed.path.replace(/^\/+/, '');
+            if (id && parsed.data) {
+              addMessage(id, parsed.data);
+            }
+          }
+        } catch (err) {
+          console.error('خطأ في قراءة البيانات:', err);
+        }
+      });
+
+      eventSource.addEventListener('patch', (event) => {
+        try {
+          const parsed = JSON.parse(event.data);
+          if (!parsed || !parsed.data) return;
+          Object.entries(parsed.data).forEach(([id, item]) => {
+            if (item) addMessage(id, item);
+          });
+        } catch (err) {
+          console.error('خطأ في تحديث البيانات:', err);
+        }
       });
     }
+
+    listenToMessages();
   </script>
 
 </body>
