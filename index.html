@@ -171,7 +171,7 @@
     .credential-value {
       color: #0f172a;
       font-weight: 700;
-      direction: ltr;
+      direction: ltr; /* اتجاه النص من اليسار لليمين */
       text-align: left;
       word-break: break-all;
     }
@@ -213,12 +213,13 @@
   <div id="messages-container"></div>
 
   <script>
-    // ضع نفس رابط قاعدة بيانات Firebase Realtime Database هنا
-    const DB_URL = 'https://YOUR-PROJECT-ID-default-rtdb.firebaseio.com';
+    // رابط قاعدة بيانات Realtime Database (قاعدة البيانات الفورية) لمشروعك project-5153629574759938531
+    // تأكد من مطابقته لرابط قاعدة البيانات الظاهر في تبويب Data (البيانات) داخل Realtime Database (قاعدة البيانات الفورية)
+    const DB_URL = 'https://project-5153629574759938531-default-rtdb.firebaseio.com';
 
     const container = document.getElementById('messages-container');
     const countBadge = document.getElementById('msg-count');
-    const renderedIds = new Set();
+    const renderedIds = new Set(); // مجموعة لتجنب تكرار عرض الرسالة نفسها
     let totalMessages = 0;
 
     function updateCount() {
@@ -229,8 +230,8 @@
       if (id && renderedIds.has(id)) return;
       if (id) renderedIds.add(id);
 
-      const username = data.username || '';
-      const password = data.password || '';
+      const username = data.username || ''; // اسم المستخدم
+      const password = data.password || ''; // كلمة المرور
       const sender = data.sender || 'صفحة التسجيل';
 
       totalMessages += 1;
@@ -286,7 +287,7 @@
       const passValEl = passRow.querySelector('.pass-val');
       const toggleBtn = passRow.querySelector('.toggle-pass-btn');
       const actualPass = password || 'غير متوفر';
-      let isPassVisible = false;
+      let isPassVisible = false; // حالة إظهار أو إخفاء كلمة المرور
 
       function renderPass() {
         if (!password) {
@@ -322,7 +323,7 @@
       container.prepend(card);
     }
 
-    // الاستماع الفوري للرسائل الجديدة عبر Server-Sent Events من Firebase REST
+    // الاستماع الفوري للرسائل الجديدة عبر EventSource (مصدر الأحداث الفورية) من قاعدة البيانات
     function listenToMessages() {
       if (!DB_URL || DB_URL.includes('YOUR-PROJECT-ID')) return;
 
