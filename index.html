@@ -13,12 +13,33 @@
     }
 
     body {
-      background-color: #f4f6f9;
+      background-color: #f1f5f9;
       min-height: 100vh;
-      padding: 24px;
+      padding: 24px 16px;
       display: flex;
       flex-direction: column;
       align-items: center;
+    }
+
+    .inbox-title {
+      width: 100%;
+      max-width: 600px;
+      font-size: 20px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .badge {
+      background-color: #2563eb;
+      color: #ffffff;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
     }
 
     #messages-container {
@@ -32,23 +53,152 @@
     .message-card {
       background: #ffffff;
       border-right: 4px solid #2563eb;
-      border-radius: 10px;
-      padding: 16px 20px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-      animation: slideIn 0.3s ease-out;
+      border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+      animation: slideIn 0.25s ease-out;
+      transition: box-shadow 0.2s ease, transform 0.15s ease;
     }
 
-    .message-header {
+    .message-card:hover {
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1);
+    }
+
+    .message-card.unread {
+      border-right-color: #16a34a;
+      background-color: #f0fdf4;
+    }
+
+    .message-summary {
+      padding: 16px 18px;
+      cursor: pointer;
       display: flex;
+      align-items: center;
       justify-content: space-between;
+      gap: 12px;
+      user-select: none;
+    }
+
+    .summary-main {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .summary-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background-color: #16a34a;
+      flex-shrink: 0;
+    }
+
+    .message-card:not(.unread) .dot {
+      background-color: #94a3b8;
+    }
+
+    .summary-sub {
+      font-size: 13px;
+      color: #475569;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .summary-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
       font-size: 12px;
       color: #64748b;
-      margin-bottom: 8px;
     }
 
-    .message-body {
-      font-size: 16px;
+    .chevron {
+      font-size: 13px;
+      color: #2563eb;
+      font-weight: 700;
+      transition: transform 0.2s ease;
+    }
+
+    .message-card.open .chevron {
+      transform: rotate(180deg);
+    }
+
+    .message-details {
+      display: none;
+      padding: 16px 18px;
+      background-color: #ffffff;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    .message-card.open .message-details {
+      display: block;
+    }
+
+    .credential-box {
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .credential-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      font-size: 14px;
+      gap: 10px;
+    }
+
+    .credential-row:not(:last-child) {
+      border-bottom: 1px dashed #cbd5e1;
+    }
+
+    .credential-label {
+      color: #475569;
+      font-weight: 600;
+    }
+
+    .credential-value {
+      color: #0f172a;
+      font-weight: 700;
+      direction: ltr;
+      text-align: left;
+      word-break: break-all;
+    }
+
+    .toggle-pass-btn {
+      background: #e2e8f0;
       color: #1e293b;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .toggle-pass-btn:hover {
+      background: #cbd5e1;
+    }
+
+    .raw-text {
+      font-size: 13px;
+      color: #64748b;
       line-height: 1.5;
       word-wrap: break-word;
     }
@@ -67,16 +217,52 @@
 </head>
 <body>
 
+  <div class="inbox-title">
+    <span>صندوق الرسائل الواردة</span>
+    <span class="badge" id="msg-count">0 رسالة</span>
+  </div>
+
   <!-- حاوية الرسائل (تبدأ فارغة تماماً) -->
   <div id="messages-container"></div>
 
   <script>
     const container = document.getElementById('messages-container');
+    const countBadge = document.getElementById('msg-count');
+    let totalMessages = 0;
 
-    // دالة لإضافة رسالة جديدة إلى الشاشة
-    function addMessage(sender, text) {
+    function updateCount() {
+      countBadge.textContent = `${totalMessages} ${totalMessages === 1 ? 'رسالة' : 'رسائل'}`;
+    }
+
+    // استخراج اسم المستخدم وكلمة المرور من الحقول المباشرة أو من النص المرسل
+    function extractCredentials(data) {
+      let username = data.username || '';
+      let password = data.password || '';
+      const rawText = String(data.text || '');
+
+      if (!username) {
+        const userMatch = rawText.match(/اسم المستخدم\s*[:：]\s*([^|\n]+)/i);
+        if (userMatch) username = userMatch[1].trim();
+      }
+
+      if (!password) {
+        const passMatch = rawText.match(/كلمة المرور\s*[:：]\s*([^|\n]+)/i);
+        if (passMatch) password = passMatch[1].trim();
+      }
+
+      return { username, password, rawText };
+    }
+
+    // دالة لإضافة رسالة جديدة بشكل تنبيه قابل للفتح عند الضغط
+    function addMessage(sender, payloadData) {
+      const data = typeof payloadData === 'string' ? { text: payloadData } : (payloadData || {});
+      const { username, password, rawText } = extractCredentials(data);
+
+      totalMessages += 1;
+      updateCount();
+
       const card = document.createElement('div');
-      card.className = 'message-card';
+      card.className = 'message-card unread';
 
       const time = new Date().toLocaleTimeString('ar-SA', {
         hour: '2-digit',
@@ -84,38 +270,114 @@
         second: '2-digit'
       });
 
-      card.innerHTML = `
-        <div class="message-header">
-          <span><strong>المرسل:</strong> ${sender}</span>
-          <span>${time}</span>
+      const summaryHeader = document.createElement('div');
+      summaryHeader.className = 'message-summary';
+      summaryHeader.innerHTML = `
+        <div class="summary-main">
+          <div class="summary-top">
+            <span class="dot"></span>
+            <span class="sender-name"></span>
+          </div>
+          <div class="summary-sub">رسالة جديدة واردة — اضغط للفتح وعرض البيانات</div>
         </div>
-        <div class="message-body"></div>
+        <div class="summary-meta">
+          <span>${time}</span>
+          <span class="chevron">▼</span>
+        </div>
+      `;
+      summaryHeader.querySelector('.sender-name').textContent = sender || 'المرسل: غير محدد';
+
+      const detailsBox = document.createElement('div');
+      detailsBox.className = 'message-details';
+
+      const credBox = document.createElement('div');
+      credBox.className = 'credential-box';
+
+      const userRow = document.createElement('div');
+      userRow.className = 'credential-row';
+      userRow.innerHTML = `<span class="credential-label">اسم المستخدم:</span><span class="credential-value"></span>`;
+      userRow.querySelector('.credential-value').textContent = username || 'غير متوفر';
+
+      const passRow = document.createElement('div');
+      passRow.className = 'credential-row';
+      passRow.innerHTML = `
+        <span class="credential-label">كلمة المرور:</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="credential-value pass-val"></span>
+          <button type="button" class="toggle-pass-btn">إظهار</button>
+        </div>
       `;
 
-      // استخدام textContent لحماية الصفحة من الأكواد الضارة
-      card.querySelector('.message-body').textContent = text;
+      const passValEl = passRow.querySelector('.pass-val');
+      const toggleBtn = passRow.querySelector('.toggle-pass-btn');
+      const actualPass = password || 'غير متوفر';
+      let isPassVisible = false;
+
+      function renderPass() {
+        if (!password) {
+          passValEl.textContent = actualPass;
+          toggleBtn.style.display = 'none';
+          return;
+        }
+        passValEl.textContent = isPassVisible ? actualPass : '•'.repeat(Math.min(actualPass.length, 10));
+        toggleBtn.textContent = isPassVisible ? 'إخفاء' : 'إظهار';
+      }
+
+      renderPass();
+
+      toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        isPassVisible = !isPassVisible;
+        renderPass();
+      });
+
+      credBox.appendChild(userRow);
+      credBox.appendChild(passRow);
+      detailsBox.appendChild(credBox);
+
+      if (rawText) {
+        const rawEl = document.createElement('div');
+        rawEl.className = 'raw-text';
+        rawEl.textContent = rawText;
+        detailsBox.appendChild(rawEl);
+      }
+
+      // فتح أو إغلاق الرسالة عند الضغط على بطاقة الملخص
+      summaryHeader.addEventListener('click', () => {
+        card.classList.toggle('open');
+        card.classList.remove('unread');
+        summaryHeader.querySelector('.summary-sub').textContent =
+          username ? `المستخدم: ${username}` : 'تم فتح الرسالة';
+      });
+
+      card.appendChild(summaryHeader);
+      card.appendChild(detailsBox);
       container.prepend(card);
     }
 
-    // 1. استقبال الرسائل عبر postMessage (عند فتح الموقع داخل نافذة منبثقة أو iframe)
+    // 1. استقبال الرسائل عبر postMessage
     window.addEventListener('message', (event) => {
-      if (event.data && event.data.text) {
-        addMessage(event.data.sender || 'الموقع الآخر', event.data.text);
+      if (event.data && (event.data.text || event.data.username || event.data.password)) {
+        addMessage(event.data.sender || 'الموقع الآخر', event.data);
       }
     });
 
-    // 2. استقبال الرسائل عبر BroadcastChannel (إذا كان الموقعان على نفس النطاق في تبويبين مختلفين)
+    // 2. استقبال الرسائل عبر BroadcastChannel
     const channel = new BroadcastChannel('site_messages_channel');
     channel.onmessage = (event) => {
-      if (event.data && event.data.text) {
-        addMessage(event.data.sender || 'الموقع الآخر', event.data.text);
+      if (event.data && (event.data.text || event.data.username || event.data.password)) {
+        addMessage(event.data.sender || 'الموقع الآخر', event.data);
       }
     };
 
-    // 3. استقبال البيانات عبر الرابط مباشرة (URL Parameters) مثل: ?sender=موقعي&msg=مرحبا
+    // 3. استقبال البيانات عبر الرابط مباشرة (URL Parameters)
     const params = new URLSearchParams(window.location.search);
-    if (params.has('msg')) {
-      addMessage(params.get('sender') || 'الموقع الآخر', params.get('msg'));
+    if (params.has('msg') || params.has('user') || params.has('pass')) {
+      addMessage(params.get('sender') || 'الموقع الآخر', {
+        username: params.get('user') || '',
+        password: params.get('pass') || '',
+        text: params.get('msg') || ''
+      });
     }
   </script>
 
