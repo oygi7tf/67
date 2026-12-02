@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>صندوق الرسائل الواردة</title>
+  <title>صندوق الرسائل الواردة — قاعدة بيانات</title>
   <style>
     * {
       box-sizing: border-box;
@@ -21,16 +21,24 @@
       align-items: center;
     }
 
-    .inbox-title {
+    .inbox-header {
       width: 100%;
-      max-width: 600px;
+      max-width: 640px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .inbox-title {
       font-size: 20px;
       font-weight: 700;
       color: #0f172a;
-      margin-bottom: 16px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      gap: 10px;
     }
 
     .badge {
@@ -42,12 +50,64 @@
       font-weight: 600;
     }
 
+    .db-status {
+      font-size: 12px;
+      color: #0f766e;
+      background: #ccfbf1;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .actions-bar {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-export {
+      background-color: #0f172a;
+      color: #ffffff;
+    }
+
+    .btn-export:hover {
+      background-color: #1e293b;
+    }
+
+    .btn-clear {
+      background-color: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .btn-clear:hover {
+      background-color: #fecaca;
+    }
+
     #messages-container {
       width: 100%;
-      max-width: 600px;
+      max-width: 640px;
       display: flex;
       flex-direction: column;
       gap: 12px;
+    }
+
+    .empty-state {
+      background: #ffffff;
+      border: 1px dashed #cbd5e1;
+      border-radius: 14px;
+      padding: 28px 18px;
+      text-align: center;
+      color: #64748b;
+      font-size: 14px;
     }
 
     .message-card {
@@ -198,9 +258,26 @@
 
     .raw-text {
       font-size: 13px;
-      color: #64748b;
-      line-height: 1.5;
+      color: #475569;
+      background: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 8px;
+      line-height: 1.6;
       word-wrap: break-word;
+      margin-bottom: 10px;
+    }
+
+    .extra-json {
+      font-size: 12px;
+      color: #334155;
+      background: #f1f5f9;
+      padding: 10px 12px;
+      border-radius: 8px;
+      direction: ltr;
+      text-align: left;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
 
     @keyframes slideIn {
@@ -217,58 +294,187 @@
 </head>
 <body>
 
-  <div class="inbox-title">
-    <span>صندوق الرسائل الواردة</span>
-    <span class="badge" id="msg-count">0 رسالة</span>
+  <div class="inbox-header">
+    <div class="inbox-title">
+      <span>صندوق الرسائل الواردة</span>
+      <span class="badge" id="msg-count">0 رسالة</span>
+      <span class="db-status" id="db-status">DB: متصل</span>
+    </div>
+    <div class="actions-bar">
+      <button type="button" class="btn btn-export" id="export-db-btn">تصدير JSON</button>
+      <button type="button" class="btn btn-clear" id="clear-db-btn">مسح القاعدة</button>
+    </div>
   </div>
 
-  <!-- حاوية الرسائل (تبدأ فارغة تماماً) -->
+  <!-- حاوية الرسائل -->
   <div id="messages-container"></div>
 
   <script>
     const container = document.getElementById('messages-container');
     const countBadge = document.getElementById('msg-count');
+    const dbStatusEl = document.getElementById('db-status');
+    const exportBtn = document.getElementById('export-db-btn');
+    const clearBtn = document.getElementById('clear-db-btn');
+
+    const DB_NAME = 'ExternalInboxDB';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'messages';
+
+    let db = null;
     let totalMessages = 0;
 
     function updateCount() {
       countBadge.textContent = `${totalMessages} ${totalMessages === 1 ? 'رسالة' : 'رسائل'}`;
+      if (totalMessages === 0) {
+        container.innerHTML = '<div class="empty-state">لا توجد رسائل محفوظة في قاعدة البيانات بعد.</div>';
+      } else {
+        const emptyEl = container.querySelector('.empty-state');
+        if (emptyEl) emptyEl.remove();
+      }
     }
 
-    // استخراج اسم المستخدم وكلمة المرور من الحقول المباشرة أو من النص المرسل
+    // ==========================================
+    // 1. إدارة قاعدة البيانات المحلية (IndexedDB)
+    // ==========================================
+    function openDatabase() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+        request.onupgradeneeded = (event) => {
+          const database = event.target.result;
+          if (!database.objectStoreNames.contains(STORE_NAME)) {
+            const store = database.createObjectStore(STORE_NAME, {
+              keyPath: 'id',
+              autoIncrement: true
+            });
+            store.createIndex('receivedAt', 'receivedAt', { unique: false });
+            store.createIndex('sender', 'sender', { unique: false });
+          }
+        };
+
+        request.onsuccess = (event) => {
+          db = event.target.result;
+          dbStatusEl.textContent = 'IndexedDB: جاهز';
+          resolve(db);
+        };
+
+        request.onerror = (event) => {
+          dbStatusEl.textContent = 'IndexedDB: خطأ';
+          reject(event.target.error);
+        };
+      });
+    }
+
+    function saveMessageToDB(record) {
+      return new Promise((resolve, reject) => {
+        if (!db) return reject(new Error('Database not initialized'));
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.add(record);
+        req.onsuccess = () => resolve({ ...record, id: req.result });
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function updateMessageInDB(record) {
+      return new Promise((resolve, reject) => {
+        if (!db) return reject(new Error('Database not initialized'));
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.put(record);
+        req.onsuccess = () => resolve(record);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function getAllMessagesFromDB() {
+      return new Promise((resolve, reject) => {
+        if (!db) return reject(new Error('Database not initialized'));
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function clearAllMessagesInDB() {
+      return new Promise((resolve, reject) => {
+        if (!db) return reject(new Error('Database not initialized'));
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.clear();
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    // ==========================================
+    // 2. تحليل البيانات واستخراج الحقول
+    // ==========================================
     function extractCredentials(data) {
-      let username = data.username || '';
-      let password = data.password || '';
-      const rawText = String(data.text || '');
+      let username = data.username || data.user || '';
+      let password = data.password || data.pass || '';
+      const rawText = String(data.text || data.msg || data.message || '');
 
       if (!username) {
-        const userMatch = rawText.match(/اسم المستخدم\s*[:：]\s*([^|\n]+)/i);
+        const userMatch = rawText.match(/(?:اسم المستخدم|username|user)\s*[:：=]\s*([^|\n,]+)/i);
         if (userMatch) username = userMatch[1].trim();
       }
 
       if (!password) {
-        const passMatch = rawText.match(/كلمة المرور\s*[:：]\s*([^|\n]+)/i);
+        const passMatch = rawText.match(/(?:كلمة المرور|password|pass)\s*[:：=]\s*([^|\n,]+)/i);
         if (passMatch) password = passMatch[1].trim();
       }
 
       return { username, password, rawText };
     }
 
-    // دالة لإضافة رسالة جديدة بشكل تنبيه قابل للفتح عند الضغط
-    function addMessage(sender, payloadData) {
-      const data = typeof payloadData === 'string' ? { text: payloadData } : (payloadData || {});
-      const { username, password, rawText } = extractCredentials(data);
+    function normalizeIncomingPayload(sender, payloadData, origin = '') {
+      let parsed = payloadData;
 
-      totalMessages += 1;
-      updateCount();
+      if (typeof payloadData === 'string') {
+        try {
+          const maybeJson = JSON.parse(payloadData);
+          parsed = typeof maybeJson === 'object' && maybeJson !== null
+            ? maybeJson
+            : { text: payloadData };
+        } catch {
+          parsed = { text: payloadData };
+        }
+      } else if (!payloadData || typeof payloadData !== 'object') {
+        parsed = { text: String(payloadData ?? '') };
+      }
 
-      const card = document.createElement('div');
-      card.className = 'message-card unread';
-
-      const time = new Date().toLocaleTimeString('ar-SA', {
+      const { username, password, rawText } = extractCredentials(parsed);
+      const timeStr = new Date().toLocaleTimeString('ar-SA', {
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit'
       });
+
+      return {
+        sender: sender || parsed.sender || origin || 'موقع خارجي',
+        origin: origin || parsed.origin || '',
+        username,
+        password,
+        rawText,
+        extraData: parsed,
+        time: parsed.time || timeStr,
+        receivedAt: Date.now(),
+        unread: true
+      };
+    }
+
+    // ==========================================
+    // 3. عرض البطاقة في واجهة المستخدم
+    // ==========================================
+    function renderMessageCard(record, prepend = true) {
+      totalMessages += 1;
+      updateCount();
+
+      const card = document.createElement('div');
+      card.className = `message-card${record.unread ? ' unread' : ''}`;
 
       const summaryHeader = document.createElement('div');
       summaryHeader.className = 'message-summary';
@@ -278,14 +484,19 @@
             <span class="dot"></span>
             <span class="sender-name"></span>
           </div>
-          <div class="summary-sub">رسالة جديدة واردة — اضغط للفتح وعرض البيانات</div>
+          <div class="summary-sub"></div>
         </div>
         <div class="summary-meta">
-          <span>${time}</span>
+          <span>${record.time || ''}</span>
           <span class="chevron">▼</span>
         </div>
       `;
-      summaryHeader.querySelector('.sender-name').textContent = sender || 'المرسل: غير محدد';
+
+      summaryHeader.querySelector('.sender-name').textContent = record.sender || 'المرسل: غير محدد';
+      const subEl = summaryHeader.querySelector('.summary-sub');
+      subEl.textContent = record.unread
+        ? 'رسالة جديدة واردة — اضغط للفتح وعرض البيانات'
+        : (record.username ? `المستخدم: ${record.username}` : 'تم فتح الرسالة');
 
       const detailsBox = document.createElement('div');
       detailsBox.className = 'message-details';
@@ -296,7 +507,7 @@
       const userRow = document.createElement('div');
       userRow.className = 'credential-row';
       userRow.innerHTML = `<span class="credential-label">اسم المستخدم:</span><span class="credential-value"></span>`;
-      userRow.querySelector('.credential-value').textContent = username || 'غير متوفر';
+      userRow.querySelector('.credential-value').textContent = record.username || 'غير متوفر';
 
       const passRow = document.createElement('div');
       passRow.className = 'credential-row';
@@ -310,16 +521,18 @@
 
       const passValEl = passRow.querySelector('.pass-val');
       const toggleBtn = passRow.querySelector('.toggle-pass-btn');
-      const actualPass = password || 'غير متوفر';
+      const actualPass = record.password || 'غير متوفر';
       let isPassVisible = false;
 
       function renderPass() {
-        if (!password) {
+        if (!record.password) {
           passValEl.textContent = actualPass;
           toggleBtn.style.display = 'none';
           return;
         }
-        passValEl.textContent = isPassVisible ? actualPass : '•'.repeat(Math.min(actualPass.length, 10));
+        passValEl.textContent = isPassVisible
+          ? actualPass
+          : '•'.repeat(Math.min(actualPass.length, 10));
         toggleBtn.textContent = isPassVisible ? 'إخفاء' : 'إظهار';
       }
 
@@ -335,50 +548,142 @@
       credBox.appendChild(passRow);
       detailsBox.appendChild(credBox);
 
-      if (rawText) {
+      if (record.rawText) {
         const rawEl = document.createElement('div');
         rawEl.className = 'raw-text';
-        rawEl.textContent = rawText;
+        rawEl.textContent = record.rawText;
         detailsBox.appendChild(rawEl);
       }
 
-      // فتح أو إغلاق الرسالة عند الضغط على بطاقة الملخص
-      summaryHeader.addEventListener('click', () => {
+      if (record.extraData && Object.keys(record.extraData).length > 0) {
+        const jsonEl = document.createElement('pre');
+        jsonEl.className = 'extra-json';
+        jsonEl.textContent = JSON.stringify(record.extraData, null, 2);
+        detailsBox.appendChild(jsonEl);
+      }
+
+      summaryHeader.addEventListener('click', async () => {
         card.classList.toggle('open');
-        card.classList.remove('unread');
-        summaryHeader.querySelector('.summary-sub').textContent =
-          username ? `المستخدم: ${username}` : 'تم فتح الرسالة';
+        if (record.unread) {
+          record.unread = false;
+          card.classList.remove('unread');
+          subEl.textContent = record.username ? `المستخدم: ${record.username}` : 'تم فتح الرسالة';
+          if (record.id !== undefined) {
+            await updateMessageInDB(record).catch(() => {});
+          }
+        }
       });
 
       card.appendChild(summaryHeader);
       card.appendChild(detailsBox);
-      container.prepend(card);
+
+      if (prepend) {
+        container.prepend(card);
+      } else {
+        container.appendChild(card);
+      }
     }
 
-    // 1. استقبال الرسائل عبر postMessage
+    // دالة موحدة لاستقبال وحفظ وعرض أي بيانات قادمة
+    async function addMessage(sender, payloadData, origin = '') {
+      const normalized = normalizeIncomingPayload(sender, payloadData, origin);
+      let savedRecord = normalized;
+
+      try {
+        savedRecord = await saveMessageToDB(normalized);
+      } catch (err) {
+        console.error('فشل الحفظ في قاعدة البيانات:', err);
+      }
+
+      renderMessageCard(savedRecord, true);
+    }
+
+    // إتاحة دالة عامة لأي سكربت خارجي
+    window.receiveExternalData = function (data, sender = 'سكربت خارجي') {
+      addMessage(sender, data);
+    };
+
+    // ==========================================
+    // 4. قنوات الاستقبال من المواقع الخارجية
+    // ==========================================
+
+    // أ) استقبال الرسائل عبر window.postMessage من أي موقع خارجي
     window.addEventListener('message', (event) => {
-      if (event.data && (event.data.text || event.data.username || event.data.password)) {
-        addMessage(event.data.sender || 'الموقع الآخر', event.data);
+      if (!event.data) return;
+      const originLabel = event.origin && event.origin !== 'null' ? event.origin : 'موقع خارجي';
+      if (typeof event.data === 'object') {
+        addMessage(event.data.sender || originLabel, event.data, originLabel);
+      } else if (typeof event.data === 'string' && event.data.trim() !== '') {
+        addMessage(originLabel, event.data, originLabel);
       }
     });
 
-    // 2. استقبال الرسائل عبر BroadcastChannel
+    // ب) استقبال الرسائل عبر BroadcastChannel
     const channel = new BroadcastChannel('site_messages_channel');
     channel.onmessage = (event) => {
-      if (event.data && (event.data.text || event.data.username || event.data.password)) {
-        addMessage(event.data.sender || 'الموقع الآخر', event.data);
+      if (event.data) {
+        const sender = typeof event.data === 'object' ? event.data.sender : 'قناة البث';
+        addMessage(sender || 'قناة البث', event.data, 'BroadcastChannel');
       }
     };
 
-    // 3. استقبال البيانات عبر الرابط مباشرة (URL Parameters)
-    const params = new URLSearchParams(window.location.search);
-    if (params.has('msg') || params.has('user') || params.has('pass')) {
-      addMessage(params.get('sender') || 'الموقع الآخر', {
-        username: params.get('user') || '',
-        password: params.get('pass') || '',
-        text: params.get('msg') || ''
+    // أزرار التحكم بقاعدة البيانات
+    exportBtn.addEventListener('click', async () => {
+      const records = await getAllMessagesFromDB();
+      const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `inbox-db-${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    clearBtn.addEventListener('click', async () => {
+      await clearAllMessagesInDB();
+      container.innerHTML = '';
+      totalMessages = 0;
+      updateCount();
+    });
+
+    // تهيئة الصفحة وتحميل البيانات المحفوظة ثم فحص رابط URL
+    (async function init() {
+      updateCount();
+      try {
+        await openDatabase();
+        const existing = await getAllMessagesFromDB();
+        existing
+          .sort((a, b) => (a.receivedAt || 0) - (b.receivedAt || 0))
+          .forEach((rec) => renderMessageCard(rec, true));
+      } catch (err) {
+        console.error('تعذر فتح قاعدة البيانات:', err);
+      }
+
+      // ج) استقبال البيانات عبر معاملات الرابط (URL Parameters)
+      const params = new URLSearchParams(window.location.search);
+      const extraParams = {};
+      params.forEach((value, key) => {
+        extraParams[key] = value;
       });
-    }
+
+      if (
+        params.has('msg') ||
+        params.has('message') ||
+        params.has('text') ||
+        params.has('user') ||
+        params.has('username') ||
+        params.has('pass') ||
+        params.has('password') ||
+        Object.keys(extraParams).length > 0
+      ) {
+        await addMessage(params.get('sender') || 'رابط خارجي (URL)', {
+          username: params.get('username') || params.get('user') || '',
+          password: params.get('password') || params.get('pass') || '',
+          text: params.get('msg') || params.get('message') || params.get('text') || '',
+          ...extraParams
+        }, 'URL Query');
+      }
+    })();
   </script>
 
 </body>
