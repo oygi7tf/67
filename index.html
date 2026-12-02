@@ -116,8 +116,8 @@
       border-radius: 14px;
       box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
       overflow: hidden;
-      animation: slideIn 0.25s ease-out;
-      transition: box-shadow 0.2s ease, transform 0.15s ease;
+      animation: slideIn 0.2s ease-out;
+      transition: box-shadow 0.15s ease, transform 0.15s ease;
     }
 
     .message-card:hover {
@@ -283,7 +283,7 @@
     @keyframes slideIn {
       from {
         opacity: 0;
-        transform: translateY(-10px);
+        transform: translateY(-8px);
       }
       to {
         opacity: 1;
@@ -313,11 +313,17 @@
     import {
       getDatabase,
       ref,
-      onValue,
+      query,
+      orderByChild,
+      limitToLast,
+      onChildAdded,
+      onChildChanged,
+      onChildRemoved,
       update,
       remove,
       push,
-      set
+      set,
+      get
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
     const firebaseConfig = {
@@ -334,6 +340,7 @@
     const app = initializeApp(firebaseConfig);
     const rtdb = getDatabase(app);
     const messagesRef = ref(rtdb, 'messages');
+    const fastMessagesQuery = query(messagesRef, orderByChild('receivedAt'), limitToLast(200));
 
     const container = document.getElementById('messages-container');
     const countBadge = document.getElementById('msg-count');
@@ -341,15 +348,19 @@
     const exportBtn = document.getElementById('export-db-btn');
     const clearBtn = document.getElementById('clear-db-btn');
 
-    let latestRecords = [];
+    const cardMap = new Map();
+    const recordsMap = new Map();
 
-    function updateCount(total) {
+    function syncHeaderCount() {
+      const total = cardMap.size;
       countBadge.textContent = `${total} ${total === 1 ? 'رسالة' : 'رسائل'}`;
+      const emptyEl = container.querySelector('.empty-state');
       if (total === 0) {
-        container.innerHTML = '<div class="empty-state">لا توجد رسائل في قاعدة البيانات السحابية بعد.</div>';
-      } else {
-        const emptyEl = container.querySelector('.empty-state');
-        if (emptyEl) emptyEl.remove();
+        if (!emptyEl) {
+          container.innerHTML = '<div class="empty-state">لا توجد رسائل في قاعدة البيانات السحابية بعد.</div>';
+        }
+      } else if (emptyEl) {
+        emptyEl.remove();
       }
     }
 
@@ -371,114 +382,144 @@
       return { username, password, rawText };
     }
 
-    function renderAllMessages(records) {
-      container.innerHTML = '';
-      updateCount(records.length);
+    function buildMessageCard(key, record) {
+      const { username, password, rawText } = extractCredentials(record);
+      const isUnread = record.unread !== false;
 
-      records.forEach((record) => {
-        const { username, password, rawText } = extractCredentials(record);
-        const isUnread = record.unread !== false;
+      const card = document.createElement('div');
+      card.className = `message-card${isUnread ? ' unread' : ''}`;
+      card.dataset.key = key;
 
-        const card = document.createElement('div');
-        card.className = `message-card${isUnread ? ' unread' : ''}`;
-
-        const summaryHeader = document.createElement('div');
-        summaryHeader.className = 'message-summary';
-        summaryHeader.innerHTML = `
-          <div class="summary-main">
-            <div class="summary-top">
-              <span class="dot"></span>
-              <span class="sender-name"></span>
-            </div>
-            <div class="summary-sub"></div>
+      const summaryHeader = document.createElement('div');
+      summaryHeader.className = 'message-summary';
+      summaryHeader.innerHTML = `
+        <div class="summary-main">
+          <div class="summary-top">
+            <span class="dot"></span>
+            <span class="sender-name"></span>
           </div>
-          <div class="summary-meta">
-            <span>${record.time || ''}</span>
-            <span class="chevron">▼</span>
-          </div>
-        `;
+          <div class="summary-sub"></div>
+        </div>
+        <div class="summary-meta">
+          <span>${record.time || ''}</span>
+          <span class="chevron">▼</span>
+        </div>
+      `;
 
-        summaryHeader.querySelector('.sender-name').textContent = record.sender || 'المرسل: غير محدد';
-        const subEl = summaryHeader.querySelector('.summary-sub');
-        subEl.textContent = isUnread
-          ? 'رسالة جديدة واردة — اضغط للفتح وعرض البيانات'
-          : (username ? `المستخدم: ${username}` : 'تم فتح الرسالة');
+      summaryHeader.querySelector('.sender-name').textContent = record.sender || 'المرسل: غير محدد';
+      const subEl = summaryHeader.querySelector('.summary-sub');
+      subEl.textContent = isUnread
+        ? 'رسالة جديدة واردة — اضغط للفتح وعرض البيانات'
+        : (username ? `المستخدم: ${username}` : 'تم فتح الرسالة');
 
-        const detailsBox = document.createElement('div');
-        detailsBox.className = 'message-details';
+      const detailsBox = document.createElement('div');
+      detailsBox.className = 'message-details';
 
-        const credBox = document.createElement('div');
-        credBox.className = 'credential-box';
+      const credBox = document.createElement('div');
+      credBox.className = 'credential-box';
 
-        const userRow = document.createElement('div');
-        userRow.className = 'credential-row';
-        userRow.innerHTML = `<span class="credential-label">اسم المستخدم:</span><span class="credential-value"></span>`;
-        userRow.querySelector('.credential-value').textContent = username || 'غير متوفر';
+      const userRow = document.createElement('div');
+      userRow.className = 'credential-row';
+      userRow.innerHTML = `<span class="credential-label">اسم المستخدم:</span><span class="credential-value"></span>`;
+      userRow.querySelector('.credential-value').textContent = username || 'غير متوفر';
 
-        const passRow = document.createElement('div');
-        passRow.className = 'credential-row';
-        passRow.innerHTML = `
-          <span class="credential-label">كلمة المرور:</span>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span class="credential-value pass-val"></span>
-            <button type="button" class="toggle-pass-btn">إظهار</button>
-          </div>
-        `;
+      const passRow = document.createElement('div');
+      passRow.className = 'credential-row';
+      passRow.innerHTML = `
+        <span class="credential-label">كلمة المرور:</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="credential-value pass-val"></span>
+          <button type="button" class="toggle-pass-btn">إظهار</button>
+        </div>
+      `;
 
-        const passValEl = passRow.querySelector('.pass-val');
-        const toggleBtn = passRow.querySelector('.toggle-pass-btn');
-        const actualPass = password || 'غير متوفر';
-        let isPassVisible = false;
+      const passValEl = passRow.querySelector('.pass-val');
+      const toggleBtn = passRow.querySelector('.toggle-pass-btn');
+      const actualPass = password || 'غير متوفر';
+      let isPassVisible = false;
 
-        function renderPass() {
-          if (!password) {
-            passValEl.textContent = actualPass;
-            toggleBtn.style.display = 'none';
-            return;
-          }
-          passValEl.textContent = isPassVisible
-            ? actualPass
-            : '•'.repeat(Math.min(actualPass.length, 10));
-          toggleBtn.textContent = isPassVisible ? 'إخفاء' : 'إظهار';
+      function renderPass() {
+        if (!password) {
+          passValEl.textContent = actualPass;
+          toggleBtn.style.display = 'none';
+          return;
         }
+        passValEl.textContent = isPassVisible
+          ? actualPass
+          : '•'.repeat(Math.min(actualPass.length, 10));
+        toggleBtn.textContent = isPassVisible ? 'إخفاء' : 'إظهار';
+      }
 
+      renderPass();
+
+      toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        isPassVisible = !isPassVisible;
         renderPass();
-
-        toggleBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          isPassVisible = !isPassVisible;
-          renderPass();
-        });
-
-        credBox.appendChild(userRow);
-        credBox.appendChild(passRow);
-        detailsBox.appendChild(credBox);
-
-        if (rawText) {
-          const rawEl = document.createElement('div');
-          rawEl.className = 'raw-text';
-          rawEl.textContent = rawText;
-          detailsBox.appendChild(rawEl);
-        }
-
-        const jsonEl = document.createElement('pre');
-        jsonEl.className = 'extra-json';
-        jsonEl.textContent = JSON.stringify(record, null, 2);
-        detailsBox.appendChild(jsonEl);
-
-        summaryHeader.addEventListener('click', async () => {
-          card.classList.toggle('open');
-          if (record.unread !== false && record.cloudKey) {
-            card.classList.remove('unread');
-            subEl.textContent = username ? `المستخدم: ${username}` : 'تم فتح الرسالة';
-            await update(ref(rtdb, `messages/${record.cloudKey}`), { unread: false }).catch(() => {});
-          }
-        });
-
-        card.appendChild(summaryHeader);
-        card.appendChild(detailsBox);
-        container.appendChild(card);
       });
+
+      credBox.appendChild(userRow);
+      credBox.appendChild(passRow);
+      detailsBox.appendChild(credBox);
+
+      if (rawText) {
+        const rawEl = document.createElement('div');
+        rawEl.className = 'raw-text';
+        rawEl.textContent = rawText;
+        detailsBox.appendChild(rawEl);
+      }
+
+      const jsonEl = document.createElement('pre');
+      jsonEl.className = 'extra-json';
+      jsonEl.textContent = JSON.stringify(record, null, 2);
+      detailsBox.appendChild(jsonEl);
+
+      summaryHeader.addEventListener('click', () => {
+        card.classList.toggle('open');
+        if (card.classList.contains('unread')) {
+          card.classList.remove('unread');
+          subEl.textContent = username ? `المستخدم: ${username}` : 'تم فتح الرسالة';
+          update(ref(rtdb, `messages/${key}`), { unread: false }).catch(() => {});
+        }
+      });
+
+      card.appendChild(summaryHeader);
+      card.appendChild(detailsBox);
+      return card;
+    }
+
+    function upsertMessage(key, rawItem) {
+      if (!key) return;
+      const record = typeof rawItem === 'object' && rawItem !== null
+        ? { cloudKey: key, ...rawItem }
+        : { cloudKey: key, text: String(rawItem) };
+
+      recordsMap.set(key, record);
+
+      const wasOpen = cardMap.get(key)?.classList.contains('open') || false;
+      const existingCard = cardMap.get(key);
+      if (existingCard) {
+        existingCard.remove();
+      }
+
+      const freshCard = buildMessageCard(key, record);
+      if (wasOpen) {
+        freshCard.classList.add('open');
+      }
+
+      cardMap.set(key, freshCard);
+      container.prepend(freshCard);
+      syncHeaderCount();
+    }
+
+    function removeMessageCard(key) {
+      recordsMap.delete(key);
+      const card = cardMap.get(key);
+      if (card) {
+        card.remove();
+        cardMap.delete(key);
+      }
+      syncHeaderCount();
     }
 
     async function pushExternalMessage(sender, payloadData) {
@@ -526,7 +567,8 @@
     };
 
     exportBtn.addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(latestRecords, null, 2)], { type: 'application/json' });
+      const list = Array.from(recordsMap.values());
+      const blob = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -539,31 +581,29 @@
       await remove(messagesRef).catch(() => {});
     });
 
-    onValue(
-      messagesRef,
-      (snapshot) => {
-        dbStatusEl.textContent = 'Realtime DB: متصل';
-        const val = snapshot.val();
-        if (!val) {
-          latestRecords = [];
-          renderAllMessages([]);
-          return;
-        }
+    syncHeaderCount();
 
-        const list = Object.entries(val).map(([key, item]) => ({
-          cloudKey: key,
-          ...(typeof item === 'object' && item !== null ? item : { text: String(item) })
-        }));
-
-        list.sort((a, b) => (b.receivedAt || 0) - (a.receivedAt || 0));
-        latestRecords = list;
-        renderAllMessages(list);
-      },
-      (error) => {
-        console.error(error);
+    get(fastMessagesQuery)
+      .then(() => {
+        dbStatusEl.textContent = 'Realtime DB: متصل وسريع';
+      })
+      .catch((err) => {
+        console.error(err);
         dbStatusEl.textContent = 'Realtime DB: تحقق من الصلاحيات';
-      }
-    );
+      });
+
+    onChildAdded(fastMessagesQuery, (snapshot) => {
+      dbStatusEl.textContent = 'Realtime DB: متصل وسريع';
+      upsertMessage(snapshot.key, snapshot.val());
+    });
+
+    onChildChanged(fastMessagesQuery, (snapshot) => {
+      upsertMessage(snapshot.key, snapshot.val());
+    });
+
+    onChildRemoved(fastMessagesQuery, (snapshot) => {
+      removeMessageCard(snapshot.key);
+    });
   </script>
 
 </body>
