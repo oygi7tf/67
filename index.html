@@ -306,10 +306,25 @@
     </div>
   </div>
 
-  <!-- حاوية الرسائل -->
   <div id="messages-container"></div>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-analytics.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCc8Yg36o8UGt_xd72F-4D0WvD-JPxi_L4",
+      authDomain: "aaaa-29fc5.firebaseapp.com",
+      projectId: "aaaa-29fc5",
+      storageBucket: "aaaa-29fc5.firebasestorage.app",
+      messagingSenderId: "482479646112",
+      appId: "1:482479646112:web:443fde8332fbc3216fb0c5",
+      measurementId: "G-HMF56191RH"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+
     const container = document.getElementById('messages-container');
     const countBadge = document.getElementById('msg-count');
     const dbStatusEl = document.getElementById('db-status');
@@ -333,9 +348,6 @@
       }
     }
 
-    // ==========================================
-    // 1. إدارة قاعدة البيانات المحلية (IndexedDB)
-    // ==========================================
     function openDatabase() {
       return new Promise((resolve, reject) => {
         const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -409,9 +421,6 @@
       });
     }
 
-    // ==========================================
-    // 2. تحليل البيانات واستخراج الحقول
-    // ==========================================
     function extractCredentials(data) {
       let username = data.username || data.user || '';
       let password = data.password || data.pass || '';
@@ -466,9 +475,6 @@
       };
     }
 
-    // ==========================================
-    // 3. عرض البطاقة في واجهة المستخدم
-    // ==========================================
     function renderMessageCard(record, prepend = true) {
       totalMessages += 1;
       updateCount();
@@ -584,7 +590,6 @@
       }
     }
 
-    // دالة موحدة لاستقبال وحفظ وعرض أي بيانات قادمة
     async function addMessage(sender, payloadData, origin = '') {
       const normalized = normalizeIncomingPayload(sender, payloadData, origin);
       let savedRecord = normalized;
@@ -592,22 +597,16 @@
       try {
         savedRecord = await saveMessageToDB(normalized);
       } catch (err) {
-        console.error('فشل الحفظ في قاعدة البيانات:', err);
+        console.error(err);
       }
 
       renderMessageCard(savedRecord, true);
     }
 
-    // إتاحة دالة عامة لأي سكربت خارجي
     window.receiveExternalData = function (data, sender = 'سكربت خارجي') {
       addMessage(sender, data);
     };
 
-    // ==========================================
-    // 4. قنوات الاستقبال من المواقع الخارجية
-    // ==========================================
-
-    // أ) استقبال الرسائل عبر window.postMessage من أي موقع خارجي
     window.addEventListener('message', (event) => {
       if (!event.data) return;
       const originLabel = event.origin && event.origin !== 'null' ? event.origin : 'موقع خارجي';
@@ -618,7 +617,6 @@
       }
     });
 
-    // ب) استقبال الرسائل عبر BroadcastChannel
     const channel = new BroadcastChannel('site_messages_channel');
     channel.onmessage = (event) => {
       if (event.data) {
@@ -627,7 +625,6 @@
       }
     };
 
-    // أزرار التحكم بقاعدة البيانات
     exportBtn.addEventListener('click', async () => {
       const records = await getAllMessagesFromDB();
       const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
@@ -646,7 +643,6 @@
       updateCount();
     });
 
-    // تهيئة الصفحة وتحميل البيانات المحفوظة ثم فحص رابط URL
     (async function init() {
       updateCount();
       try {
@@ -656,10 +652,9 @@
           .sort((a, b) => (a.receivedAt || 0) - (b.receivedAt || 0))
           .forEach((rec) => renderMessageCard(rec, true));
       } catch (err) {
-        console.error('تعذر فتح قاعدة البيانات:', err);
+        console.error(err);
       }
 
-      // ج) استقبال البيانات عبر معاملات الرابط (URL Parameters)
       const params = new URLSearchParams(window.location.search);
       const extraParams = {};
       params.forEach((value, key) => {
