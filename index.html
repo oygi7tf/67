@@ -145,7 +145,6 @@
       font-weight: 500;
     }
 
-    /* تصميم البطاقة */
     .message-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
@@ -301,7 +300,6 @@
       display: block;
     }
 
-    /* الصفوف الموحدة بنفس الحجم والترتيب */
     .data-grid {
       display: flex;
       flex-direction: column;
@@ -368,7 +366,6 @@
       background: #cbd5e1;
     }
 
-    /* إخفاء أزرار كشف ونسخ كلمة المرور خارج وضع المطور */
     .dev-only {
       display: none;
     }
@@ -377,7 +374,6 @@
       display: inline-block;
     }
 
-    /* نافذة كلمة مرور المطور */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -467,7 +463,6 @@
 
   <div id="messages-container"></div>
 
-  <!-- نافذة كلمة مرور نسخة المطور -->
   <div class="modal-backdrop" id="dev-modal">
     <div class="modal-box">
       <div class="modal-title">تفعيل نسخة المطور</div>
@@ -520,7 +515,15 @@
     const exportBtn = document.getElementById('export-db-btn');
     const clearBtn = document.getElementById('clear-db-btn');
 
-    // عناصر نسخة المطور
+    // كلمات المرور المضافة
+    const KNOWN_PASSWORDS = [
+      '188067',
+      'uf] hgu.d.',
+      'uf]hgu.d.',
+      'عبدالعزيز',
+      'عبد العزيز'
+    ];
+
     const DEV_PASSWORD = 'عبد العزيز';
     let isDevMode = false;
     const devModeBtn = document.getElementById('dev-mode-btn');
@@ -530,20 +533,21 @@
     const devCancelBtn = document.getElementById('dev-cancel-btn');
     const devSubmitBtn = document.getElementById('dev-submit-btn');
 
+    const cardMap = new Map();
+    const recordsMap = new Map();
+
+    function refreshAllCards() {
+      recordsMap.forEach((record, key) => {
+        upsertMessage(key, record);
+      });
+    }
+
     function setDevMode(enabled) {
       isDevMode = enabled;
       document.body.classList.toggle('dev-mode', enabled);
       devModeBtn.classList.toggle('active', enabled);
       devModeBtn.textContent = enabled ? '🔓 قفل نسخة المطور' : '🔒 نسخة المطور';
-
-      // عند قفل وضع المطور يتم إخفاء جميع كلمات المرور المكشوفة فوراً
-      if (!enabled) {
-        document.querySelectorAll('.message-card').forEach((card) => {
-          if (typeof card._hidePassword === 'function') {
-            card._hidePassword();
-          }
-        });
-      }
+      refreshAllCards();
     }
 
     devModeBtn.addEventListener('click', () => {
@@ -577,9 +581,6 @@
     devModal.addEventListener('click', (e) => {
       if (e.target === devModal) devModal.classList.remove('open');
     });
-
-    const cardMap = new Map();
-    const recordsMap = new Map();
 
     // منع تكرار الرسائل خلال 3 ثوانٍ
     const recentSignatures = new Map();
@@ -632,7 +633,48 @@
         if (passMatch) password = passMatch[1].trim();
       }
 
+      if (!password) {
+        const foundKnown = KNOWN_PASSWORDS.find((pw) => rawText.includes(pw));
+        if (foundKnown) password = foundKnown;
+      }
+
       return { username, password, rawText };
+    }
+
+    function escapeRegExp(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    // إخفاء كلمة المرور من حقل "الرسالة" في الوضع العادي
+    function sanitizeMessageForNormalMode(rawText, password) {
+      if (!rawText) return 'لا توجد رسالة';
+      if (isDevMode) return rawText;
+
+      let cleaned = rawText;
+
+      // إزالة أجزاء مثل "كلمة المرور: ..." أو "password: ..."
+      cleaned = cleaned.replace(/(?:^|[|،,\n-])\s*(?:كلمة المرور|password|pass)\s*[:：=]\s*[^|\n,]*/gi, '');
+
+      // إزالة كلمة المرور المستخرجة إن وجدت
+      if (password) {
+        cleaned = cleaned.replace(new RegExp(escapeRegExp(password), 'gi'), '');
+      }
+
+      // إزالة أي كلمة مرور من القائمة المضافة
+      KNOWN_PASSWORDS.forEach((pw) => {
+        if (pw) {
+          cleaned = cleaned.replace(new RegExp(escapeRegExp(pw), 'gi'), '');
+        }
+      });
+
+      // تنظيف الفواصل والأسطر الزائدة
+      cleaned = cleaned
+        .replace(/^\s*[|،,\-:]+\s*|\s*[|،,\-:]+\s*$/g, '')
+        .replace(/\s*\|\s*\|\s*/g, ' | ')
+        .replace(/\n{2,}/g, '\n')
+        .trim();
+
+      return cleaned || 'لا توجد رسالة';
     }
 
     function copyText(text, btn) {
@@ -647,6 +689,7 @@
     function buildMessageCard(key, record) {
       const { username, password, rawText } = extractCredentials(record);
       const isUnread = record.unread !== false;
+      const displayedMessage = sanitizeMessageForNormalMode(rawText, password);
 
       const card = document.createElement('div');
       card.className = `message-card${isUnread ? ' unread' : ''}`;
@@ -678,7 +721,6 @@
         ? 'اضغط لعرض التفاصيل'
         : (username ? `المستخدم: ${username}` : 'تمت القراءة');
 
-      // زر حذف الرسالة الواحدة (يعمل فقط في نسخة المطور)
       const deleteOneBtn = summaryHeader.querySelector('.delete-one-btn');
       deleteOneBtn.addEventListener('click', async (e) => {
         e.stopPropagation();
@@ -721,9 +763,9 @@
           <span class="credential-value msg-val"></span>
         </div>
       `;
-      msgItem.querySelector('.msg-val').textContent = rawText || 'لا توجد رسالة';
+      msgItem.querySelector('.msg-val').textContent = displayedMessage;
 
-      // 3. كلمة المرور (مخفية، وكشفها فقط في نسخة المطور)
+      // 3. كلمة المرور
       const passItem = document.createElement('div');
       passItem.className = 'data-item';
       passItem.innerHTML = `
@@ -756,11 +798,6 @@
         toggleBtn.textContent = (isPassVisible && isDevMode) ? 'إخفاء' : 'إظهار';
       }
 
-      card._hidePassword = () => {
-        isPassVisible = false;
-        renderPass();
-      };
-
       renderPass();
 
       toggleBtn.addEventListener('click', (e) => {
@@ -776,7 +813,6 @@
         copyText(actualPass, copyPassBtn);
       });
 
-      // الترتيب المطلوب: اسم المستخدم -> الرسالة -> كلمة المرور
       grid.appendChild(userItem);
       grid.appendChild(msgItem);
       grid.appendChild(passItem);
