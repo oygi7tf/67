@@ -9,52 +9,58 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
     }
 
     body {
-      background-color: #f1f5f9;
+      background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
       min-height: 100vh;
-      padding: 24px 16px;
+      padding: 28px 16px;
       display: flex;
       flex-direction: column;
       align-items: center;
+      color: #0f172a;
     }
 
     .inbox-header {
       width: 100%;
-      max-width: 640px;
-      margin-bottom: 16px;
+      max-width: 680px;
+      background: #ffffff;
+      padding: 16px 20px;
+      border-radius: 16px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+      margin-bottom: 18px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
     }
 
     .inbox-title {
-      font-size: 20px;
-      font-weight: 700;
+      font-size: 19px;
+      font-weight: 800;
       color: #0f172a;
       display: flex;
       align-items: center;
-      gap: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .badge {
       background-color: #2563eb;
       color: #ffffff;
       font-size: 12px;
-      padding: 4px 10px;
+      padding: 4px 11px;
       border-radius: 999px;
-      font-weight: 600;
+      font-weight: 700;
     }
 
     .db-status {
       font-size: 12px;
       color: #0f766e;
       background: #ccfbf1;
-      padding: 4px 10px;
+      padding: 4px 11px;
       border-radius: 999px;
       font-weight: 600;
     }
@@ -66,12 +72,12 @@
 
     .btn {
       border: none;
-      border-radius: 8px;
-      padding: 7px 12px;
+      border-radius: 10px;
+      padding: 8px 14px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
-      transition: background-color 0.15s ease;
+      transition: all 0.15s ease;
     }
 
     .btn-export {
@@ -81,6 +87,7 @@
 
     .btn-export:hover {
       background-color: #1e293b;
+      transform: translateY(-1px);
     }
 
     .btn-clear {
@@ -90,42 +97,48 @@
 
     .btn-clear:hover {
       background-color: #fecaca;
+      transform: translateY(-1px);
     }
 
     #messages-container {
       width: 100%;
-      max-width: 640px;
+      max-width: 680px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
     }
 
     .empty-state {
       background: #ffffff;
-      border: 1px dashed #cbd5e1;
-      border-radius: 14px;
-      padding: 28px 18px;
+      border: 2px dashed #cbd5e1;
+      border-radius: 16px;
+      padding: 40px 20px;
       text-align: center;
       color: #64748b;
-      font-size: 14px;
+      font-size: 15px;
+      font-weight: 500;
     }
 
+    /* تصميم البطاقة الجديد */
     .message-card {
       background: #ffffff;
-      border-right: 4px solid #2563eb;
-      border-radius: 14px;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      border: 1px solid #e2e8f0;
+      border-right: 5px solid #3b82f6;
+      border-radius: 16px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
       overflow: hidden;
-      animation: slideIn 0.2s ease-out;
-      transition: box-shadow 0.15s ease, transform 0.15s ease;
+      animation: slideIn 0.25s ease-out;
+      transition: all 0.2s ease;
     }
 
     .message-card:hover {
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1);
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+      transform: translateY(-1px);
     }
 
     .message-card.unread {
-      border-right-color: #16a34a;
+      border-right-color: #10b981;
+      border-color: #d1fae5;
       background-color: #f0fdf4;
     }
 
@@ -135,8 +148,34 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 14px;
       user-select: none;
+    }
+
+    .summary-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #eff6ff;
+      color: #2563eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+      font-weight: 700;
+    }
+
+    .message-card.unread .avatar {
+      background: #d1fae5;
+      color: #059669;
     }
 
     .summary-main {
@@ -151,25 +190,27 @@
       align-items: center;
       gap: 8px;
       font-size: 15px;
-      font-weight: 700;
+      font-weight: 800;
       color: #0f172a;
     }
 
-    .dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background-color: #16a34a;
-      flex-shrink: 0;
+    .status-pill {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #475569;
     }
 
-    .message-card:not(.unread) .dot {
-      background-color: #94a3b8;
+    .message-card.unread .status-pill {
+      background: #10b981;
+      color: #ffffff;
     }
 
     .summary-sub {
       font-size: 13px;
-      color: #475569;
+      color: #64748b;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -183,22 +224,31 @@
       flex-shrink: 0;
       font-size: 12px;
       color: #64748b;
+      font-weight: 600;
     }
 
     .chevron {
-      font-size: 13px;
-      color: #2563eb;
-      font-weight: 700;
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: #334155;
       transition: transform 0.2s ease;
     }
 
     .message-card.open .chevron {
       transform: rotate(180deg);
+      background: #dbeafe;
+      color: #2563eb;
     }
 
     .message-details {
       display: none;
-      padding: 16px 18px;
+      padding: 16px 18px 18px;
       background-color: #ffffff;
       border-top: 1px solid #e2e8f0;
     }
@@ -207,72 +257,97 @@
       display: block;
     }
 
-    .credential-box {
-      background-color: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 12px 14px;
-      margin-bottom: 10px;
+    .data-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
     }
 
-    .credential-row {
+    .data-item {
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 6px 0;
-      font-size: 14px;
       gap: 10px;
     }
 
-    .credential-row:not(:last-child) {
-      border-bottom: 1px dashed #cbd5e1;
+    .data-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
     }
 
     .credential-label {
-      color: #475569;
-      font-weight: 600;
+      font-size: 11px;
+      color: #64748b;
+      font-weight: 700;
     }
 
     .credential-value {
       color: #0f172a;
+      font-size: 14px;
       font-weight: 700;
       direction: ltr;
       text-align: left;
       word-break: break-all;
     }
 
-    .toggle-pass-btn {
+    .item-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
       background: #e2e8f0;
       color: #1e293b;
       border: none;
-      border-radius: 6px;
-      padding: 4px 8px;
+      border-radius: 8px;
+      padding: 5px 10px;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
+      transition: background 0.15s ease;
     }
 
-    .toggle-pass-btn:hover {
+    .mini-btn:hover {
       background: #cbd5e1;
     }
 
     .raw-text {
       font-size: 13px;
-      color: #475569;
+      color: #334155;
       background: #f8fafc;
-      padding: 10px 12px;
-      border-radius: 8px;
-      line-height: 1.6;
+      border: 1px solid #e2e8f0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      line-height: 1.7;
       word-wrap: break-word;
       margin-bottom: 10px;
     }
 
+    details.json-toggle summary {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748b;
+      padding: 4px 0;
+      user-select: none;
+    }
+
     .extra-json {
+      margin-top: 8px;
       font-size: 12px;
       color: #334155;
-      background: #f1f5f9;
-      padding: 10px 12px;
-      border-radius: 8px;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 10px;
       direction: ltr;
       text-align: left;
       overflow-x: auto;
@@ -283,7 +358,7 @@
     @keyframes slideIn {
       from {
         opacity: 0;
-        transform: translateY(-8px);
+        transform: translateY(-10px);
       }
       to {
         opacity: 1;
@@ -296,13 +371,13 @@
 
   <div class="inbox-header">
     <div class="inbox-title">
-      <span>صندوق الرسائل الواردة</span>
+      <span>📥 صندوق الرسائل</span>
       <span class="badge" id="msg-count">0 رسالة</span>
-      <span class="db-status" id="db-status">Realtime DB: جاري الاتصال...</span>
+      <span class="db-status" id="db-status">جاري الاتصال...</span>
     </div>
     <div class="actions-bar">
       <button type="button" class="btn btn-export" id="export-db-btn">تصدير JSON</button>
-      <button type="button" class="btn btn-clear" id="clear-db-btn">مسح القاعدة</button>
+      <button type="button" class="btn btn-clear" id="clear-db-btn">مسح الكل</button>
     </div>
   </div>
 
@@ -351,13 +426,37 @@
     const cardMap = new Map();
     const recordsMap = new Map();
 
+    // منع تكرار الرسائل خلال 3 ثوانٍ
+    const recentSignatures = new Map();
+    const DEDUPE_WINDOW_MS = 3000;
+
+    function isDuplicateMessage(sender, username, password, rawText) {
+      const signature = `${sender}|${username}|${password}|${rawText}`.trim();
+      const now = Date.now();
+      const lastTime = recentSignatures.get(signature);
+
+      if (lastTime && (now - lastTime) < DEDUPE_WINDOW_MS) {
+        return true;
+      }
+
+      recentSignatures.set(signature, now);
+
+      // تنظيف البصمات القديمة
+      for (const [sig, time] of recentSignatures.entries()) {
+        if (now - time > DEDUPE_WINDOW_MS) {
+          recentSignatures.delete(sig);
+        }
+      }
+      return false;
+    }
+
     function syncHeaderCount() {
       const total = cardMap.size;
       countBadge.textContent = `${total} ${total === 1 ? 'رسالة' : 'رسائل'}`;
       const emptyEl = container.querySelector('.empty-state');
       if (total === 0) {
         if (!emptyEl) {
-          container.innerHTML = '<div class="empty-state">لا توجد رسائل في قاعدة البيانات السحابية بعد.</div>';
+          container.innerHTML = '<div class="empty-state">لا توجد رسائل واردة حالياً.</div>';
         }
       } else if (emptyEl) {
         emptyEl.remove();
@@ -382,6 +481,15 @@
       return { username, password, rawText };
     }
 
+    function copyText(text, btn) {
+      if (!text || text === 'غير متوفر') return;
+      navigator.clipboard.writeText(text).then(() => {
+        const original = btn.textContent;
+        btn.textContent = 'تم النسخ ✓';
+        setTimeout(() => { btn.textContent = original; }, 1200);
+      });
+    }
+
     function buildMessageCard(key, record) {
       const { username, password, rawText } = extractCredentials(record);
       const isUnread = record.unread !== false;
@@ -393,12 +501,15 @@
       const summaryHeader = document.createElement('div');
       summaryHeader.className = 'message-summary';
       summaryHeader.innerHTML = `
-        <div class="summary-main">
-          <div class="summary-top">
-            <span class="dot"></span>
-            <span class="sender-name"></span>
+        <div class="summary-left">
+          <div class="avatar">${isUnread ? '✉️' : '📩'}</div>
+          <div class="summary-main">
+            <div class="summary-top">
+              <span class="sender-name"></span>
+              <span class="status-pill">${isUnread ? 'جديدة' : 'مقروءة'}</span>
+            </div>
+            <div class="summary-sub"></div>
           </div>
-          <div class="summary-sub"></div>
         </div>
         <div class="summary-meta">
           <span>${record.time || ''}</span>
@@ -406,35 +517,55 @@
         </div>
       `;
 
-      summaryHeader.querySelector('.sender-name').textContent = record.sender || 'المرسل: غير محدد';
+      summaryHeader.querySelector('.sender-name').textContent = record.sender || 'موقع خارجي';
       const subEl = summaryHeader.querySelector('.summary-sub');
       subEl.textContent = isUnread
-        ? 'رسالة جديدة واردة — اضغط للفتح وعرض البيانات'
-        : (username ? `المستخدم: ${username}` : 'تم فتح الرسالة');
+        ? 'اضغط لعرض التفاصيل والبيانات المستلمة'
+        : (username ? `المستخدم: ${username}` : 'تمت القراءة');
 
       const detailsBox = document.createElement('div');
       detailsBox.className = 'message-details';
 
-      const credBox = document.createElement('div');
-      credBox.className = 'credential-box';
+      const grid = document.createElement('div');
+      grid.className = 'data-grid';
 
-      const userRow = document.createElement('div');
-      userRow.className = 'credential-row';
-      userRow.innerHTML = `<span class="credential-label">اسم المستخدم:</span><span class="credential-value"></span>`;
-      userRow.querySelector('.credential-value').textContent = username || 'غير متوفر';
+      // صف اسم المستخدم
+      const userItem = document.createElement('div');
+      userItem.className = 'data-item';
+      userItem.innerHTML = `
+        <div class="data-info">
+          <span class="credential-label">اسم المستخدم</span>
+          <span class="credential-value user-val"></span>
+        </div>
+        <div class="item-actions">
+          <button type="button" class="mini-btn copy-user-btn">نسخ</button>
+        </div>
+      `;
+      userItem.querySelector('.user-val').textContent = username || 'غير متوفر';
+      const copyUserBtn = userItem.querySelector('.copy-user-btn');
+      if (!username) copyUserBtn.style.display = 'none';
+      copyUserBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        copyText(username, copyUserBtn);
+      });
 
-      const passRow = document.createElement('div');
-      passRow.className = 'credential-row';
-      passRow.innerHTML = `
-        <span class="credential-label">كلمة المرور:</span>
-        <div style="display:flex;align-items:center;gap:8px;">
+      // صف كلمة المرور
+      const passItem = document.createElement('div');
+      passItem.className = 'data-item';
+      passItem.innerHTML = `
+        <div class="data-info">
+          <span class="credential-label">كلمة المرور</span>
           <span class="credential-value pass-val"></span>
-          <button type="button" class="toggle-pass-btn">إظهار</button>
+        </div>
+        <div class="item-actions">
+          <button type="button" class="mini-btn toggle-pass-btn">إظهار</button>
+          <button type="button" class="mini-btn copy-pass-btn">نسخ</button>
         </div>
       `;
 
-      const passValEl = passRow.querySelector('.pass-val');
-      const toggleBtn = passRow.querySelector('.toggle-pass-btn');
+      const passValEl = passItem.querySelector('.pass-val');
+      const toggleBtn = passItem.querySelector('.toggle-pass-btn');
+      const copyPassBtn = passItem.querySelector('.copy-pass-btn');
       const actualPass = password || 'غير متوفر';
       let isPassVisible = false;
 
@@ -442,6 +573,7 @@
         if (!password) {
           passValEl.textContent = actualPass;
           toggleBtn.style.display = 'none';
+          copyPassBtn.style.display = 'none';
           return;
         }
         passValEl.textContent = isPassVisible
@@ -458,9 +590,14 @@
         renderPass();
       });
 
-      credBox.appendChild(userRow);
-      credBox.appendChild(passRow);
-      detailsBox.appendChild(credBox);
+      copyPassBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        copyText(actualPass, copyPassBtn);
+      });
+
+      grid.appendChild(userItem);
+      grid.appendChild(passItem);
+      detailsBox.appendChild(grid);
 
       if (rawText) {
         const rawEl = document.createElement('div');
@@ -469,16 +606,19 @@
         detailsBox.appendChild(rawEl);
       }
 
-      const jsonEl = document.createElement('pre');
-      jsonEl.className = 'extra-json';
-      jsonEl.textContent = JSON.stringify(record, null, 2);
-      detailsBox.appendChild(jsonEl);
+      const jsonDetails = document.createElement('details');
+      jsonDetails.className = 'json-toggle';
+      jsonDetails.innerHTML = `<summary>عرض البيانات الخام (JSON)</summary><pre class="extra-json"></pre>`;
+      jsonDetails.querySelector('.extra-json').textContent = JSON.stringify(record, null, 2);
+      detailsBox.appendChild(jsonDetails);
 
       summaryHeader.addEventListener('click', () => {
         card.classList.toggle('open');
         if (card.classList.contains('unread')) {
           card.classList.remove('unread');
-          subEl.textContent = username ? `المستخدم: ${username}` : 'تم فتح الرسالة';
+          summaryHeader.querySelector('.status-pill').textContent = 'مقروءة';
+          summaryHeader.querySelector('.avatar').textContent = '📩';
+          subEl.textContent = username ? `المستخدم: ${username}` : 'تمت القراءة';
           update(ref(rtdb, `messages/${key}`), { unread: false }).catch(() => {});
         }
       });
@@ -527,7 +667,14 @@
         ? { text: payloadData }
         : (payloadData && typeof payloadData === 'object' ? payloadData : {});
 
+      const finalSender = sender || parsed.sender || 'موقع خارجي';
       const { username, password, rawText } = extractCredentials(parsed);
+
+      // إيقاف الإرسال إذا كانت الرسالة مكررة
+      if (isDuplicateMessage(finalSender, username, password, rawText)) {
+        return;
+      }
+
       const now = Date.now();
       const timeStr = new Date(now).toLocaleTimeString('ar-SA', {
         hour: '2-digit',
@@ -538,7 +685,7 @@
       const newRef = push(messagesRef);
       await set(newRef, {
         cloudKey: newRef.key,
-        sender: sender || parsed.sender || 'موقع خارجي',
+        sender: finalSender,
         username,
         password,
         text: rawText,
@@ -585,15 +732,15 @@
 
     get(fastMessagesQuery)
       .then(() => {
-        dbStatusEl.textContent = 'Realtime DB: متصل وسريع';
+        dbStatusEl.textContent = 'متصل وسريع ✓';
       })
       .catch((err) => {
         console.error(err);
-        dbStatusEl.textContent = 'Realtime DB: تحقق من الصلاحيات';
+        dbStatusEl.textContent = 'تحقق من الصلاحيات';
       });
 
     onChildAdded(fastMessagesQuery, (snapshot) => {
-      dbStatusEl.textContent = 'Realtime DB: متصل وسريع';
+      dbStatusEl.textContent = 'متصل وسريع ✓';
       upsertMessage(snapshot.key, snapshot.val());
     });
 
