@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>صندوق الرسائل الواردة — قاعدة بيانات</title>
+  <title>صندوق الرسائل الواردة</title>
   <style>
     * {
       box-sizing: border-box;
@@ -67,6 +67,8 @@
 
     .actions-bar {
       display: flex;
+      align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
     }
 
@@ -78,6 +80,22 @@
       font-weight: 700;
       cursor: pointer;
       transition: all 0.15s ease;
+    }
+
+    .btn-dev {
+      background-color: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+
+    .btn-dev:hover {
+      background-color: #e2e8f0;
+    }
+
+    .btn-dev.active {
+      background-color: #7c3aed;
+      color: #ffffff;
+      border-color: #6d28d9;
     }
 
     .btn-export {
@@ -100,6 +118,14 @@
       transform: translateY(-1px);
     }
 
+    #clear-db-btn {
+      display: none;
+    }
+
+    body.dev-mode #clear-db-btn {
+      display: inline-block;
+    }
+
     #messages-container {
       width: 100%;
       max-width: 680px;
@@ -119,7 +145,7 @@
       font-weight: 500;
     }
 
-    /* تصميم البطاقة الجديد */
+    /* تصميم البطاقة */
     .message-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
@@ -170,7 +196,6 @@
       justify-content: center;
       font-size: 18px;
       flex-shrink: 0;
-      font-weight: 700;
     }
 
     .message-card.unread .avatar {
@@ -218,13 +243,32 @@
 
     .summary-meta {
       display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 6px;
+      align-items: center;
+      gap: 10px;
       flex-shrink: 0;
       font-size: 12px;
       color: #64748b;
       font-weight: 600;
+    }
+
+    .delete-one-btn {
+      display: none;
+      background: #fee2e2;
+      color: #b91c1c;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .delete-one-btn:hover {
+      background: #fecaca;
+    }
+
+    body.dev-mode .delete-one-btn {
+      display: inline-block;
     }
 
     .chevron {
@@ -257,29 +301,31 @@
       display: block;
     }
 
+    /* الصفوف الموحدة بنفس الحجم والترتيب */
     .data-grid {
-      display: grid;
-      grid-template-columns: 1fr;
+      display: flex;
+      flex-direction: column;
       gap: 10px;
-      margin-bottom: 12px;
     }
 
     .data-item {
       background-color: #f8fafc;
       border: 1px solid #e2e8f0;
       border-radius: 12px;
-      padding: 10px 14px;
+      padding: 12px 14px;
+      min-height: 58px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
     }
 
     .data-info {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 3px;
       min-width: 0;
+      flex: 1;
     }
 
     .credential-label {
@@ -292,9 +338,12 @@
       color: #0f172a;
       font-size: 14px;
       font-weight: 700;
+      word-break: break-word;
+    }
+
+    .credential-value.ltr {
       direction: ltr;
-      text-align: left;
-      word-break: break-all;
+      text-align: right;
     }
 
     .item-actions {
@@ -308,7 +357,7 @@
       color: #1e293b;
       border: none;
       border-radius: 8px;
-      padding: 5px 10px;
+      padding: 6px 11px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
@@ -319,40 +368,74 @@
       background: #cbd5e1;
     }
 
-    .raw-text {
-      font-size: 13px;
-      color: #334155;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      padding: 12px 14px;
-      border-radius: 12px;
-      line-height: 1.7;
-      word-wrap: break-word;
-      margin-bottom: 10px;
+    /* إخفاء أزرار كشف ونسخ كلمة المرور خارج وضع المطور */
+    .dev-only {
+      display: none;
     }
 
-    details.json-toggle summary {
-      cursor: pointer;
-      font-size: 12px;
-      font-weight: 700;
-      color: #64748b;
-      padding: 4px 0;
-      user-select: none;
+    body.dev-mode .dev-only {
+      display: inline-block;
     }
 
-    .extra-json {
-      margin-top: 8px;
-      font-size: 12px;
-      color: #334155;
-      background: #0f172a;
-      color: #e2e8f0;
-      padding: 12px;
+    /* نافذة كلمة مرور المطور */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      width: 100%;
+      max-width: 360px;
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .modal-input {
+      width: 100%;
+      border: 1px solid #cbd5e1;
       border-radius: 10px;
-      direction: ltr;
-      text-align: left;
-      overflow-x: auto;
-      white-space: pre-wrap;
-      word-break: break-word;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .modal-input:focus {
+      border-color: #7c3aed;
+    }
+
+    .modal-error {
+      font-size: 12px;
+      color: #dc2626;
+      font-weight: 600;
+      min-height: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
     }
 
     @keyframes slideIn {
@@ -376,12 +459,26 @@
       <span class="db-status" id="db-status">جاري الاتصال...</span>
     </div>
     <div class="actions-bar">
-      <button type="button" class="btn btn-export" id="export-db-btn">تصدير JSON</button>
       <button type="button" class="btn btn-clear" id="clear-db-btn">مسح الكل</button>
+      <button type="button" class="btn btn-export" id="export-db-btn">تصدير JSON</button>
+      <button type="button" class="btn btn-dev" id="dev-mode-btn">🔒 نسخة المطور</button>
     </div>
   </div>
 
   <div id="messages-container"></div>
+
+  <!-- نافذة كلمة مرور نسخة المطور -->
+  <div class="modal-backdrop" id="dev-modal">
+    <div class="modal-box">
+      <div class="modal-title">تفعيل نسخة المطور</div>
+      <input type="password" class="modal-input" id="dev-pass-input" placeholder="أدخل كلمة المرور..." />
+      <div class="modal-error" id="dev-error"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-dev" id="dev-cancel-btn">إلغاء</button>
+        <button type="button" class="btn btn-dev active" id="dev-submit-btn">دخول</button>
+      </div>
+    </div>
+  </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
@@ -423,6 +520,64 @@
     const exportBtn = document.getElementById('export-db-btn');
     const clearBtn = document.getElementById('clear-db-btn');
 
+    // عناصر نسخة المطور
+    const DEV_PASSWORD = 'عبد العزيز';
+    let isDevMode = false;
+    const devModeBtn = document.getElementById('dev-mode-btn');
+    const devModal = document.getElementById('dev-modal');
+    const devPassInput = document.getElementById('dev-pass-input');
+    const devError = document.getElementById('dev-error');
+    const devCancelBtn = document.getElementById('dev-cancel-btn');
+    const devSubmitBtn = document.getElementById('dev-submit-btn');
+
+    function setDevMode(enabled) {
+      isDevMode = enabled;
+      document.body.classList.toggle('dev-mode', enabled);
+      devModeBtn.classList.toggle('active', enabled);
+      devModeBtn.textContent = enabled ? '🔓 قفل نسخة المطور' : '🔒 نسخة المطور';
+
+      // عند قفل وضع المطور يتم إخفاء جميع كلمات المرور المكشوفة فوراً
+      if (!enabled) {
+        document.querySelectorAll('.message-card').forEach((card) => {
+          if (typeof card._hidePassword === 'function') {
+            card._hidePassword();
+          }
+        });
+      }
+    }
+
+    devModeBtn.addEventListener('click', () => {
+      if (isDevMode) {
+        setDevMode(false);
+        return;
+      }
+      devError.textContent = '';
+      devPassInput.value = '';
+      devModal.classList.add('open');
+      setTimeout(() => devPassInput.focus(), 50);
+    });
+
+    devCancelBtn.addEventListener('click', () => {
+      devModal.classList.remove('open');
+    });
+
+    function checkDevPassword() {
+      if (devPassInput.value.trim() === DEV_PASSWORD) {
+        devModal.classList.remove('open');
+        setDevMode(true);
+      } else {
+        devError.textContent = 'كلمة المرور غير صحيحة';
+      }
+    }
+
+    devSubmitBtn.addEventListener('click', checkDevPassword);
+    devPassInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') checkDevPassword();
+    });
+    devModal.addEventListener('click', (e) => {
+      if (e.target === devModal) devModal.classList.remove('open');
+    });
+
     const cardMap = new Map();
     const recordsMap = new Map();
 
@@ -441,7 +596,6 @@
 
       recentSignatures.set(signature, now);
 
-      // تنظيف البصمات القديمة
       for (const [sig, time] of recentSignatures.entries()) {
         if (now - time > DEDUPE_WINDOW_MS) {
           recentSignatures.delete(sig);
@@ -513,6 +667,7 @@
         </div>
         <div class="summary-meta">
           <span>${record.time || ''}</span>
+          <button type="button" class="delete-one-btn">حذف</button>
           <span class="chevron">▼</span>
         </div>
       `;
@@ -520,8 +675,16 @@
       summaryHeader.querySelector('.sender-name').textContent = record.sender || 'موقع خارجي';
       const subEl = summaryHeader.querySelector('.summary-sub');
       subEl.textContent = isUnread
-        ? 'اضغط لعرض التفاصيل والبيانات المستلمة'
+        ? 'اضغط لعرض التفاصيل'
         : (username ? `المستخدم: ${username}` : 'تمت القراءة');
+
+      // زر حذف الرسالة الواحدة (يعمل فقط في نسخة المطور)
+      const deleteOneBtn = summaryHeader.querySelector('.delete-one-btn');
+      deleteOneBtn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        if (!isDevMode) return;
+        await remove(ref(rtdb, `messages/${key}`)).catch(() => {});
+      });
 
       const detailsBox = document.createElement('div');
       detailsBox.className = 'message-details';
@@ -529,13 +692,13 @@
       const grid = document.createElement('div');
       grid.className = 'data-grid';
 
-      // صف اسم المستخدم
+      // 1. اسم المستخدم
       const userItem = document.createElement('div');
       userItem.className = 'data-item';
       userItem.innerHTML = `
         <div class="data-info">
           <span class="credential-label">اسم المستخدم</span>
-          <span class="credential-value user-val"></span>
+          <span class="credential-value ltr user-val"></span>
         </div>
         <div class="item-actions">
           <button type="button" class="mini-btn copy-user-btn">نسخ</button>
@@ -549,17 +712,28 @@
         copyText(username, copyUserBtn);
       });
 
-      // صف كلمة المرور
+      // 2. الرسالة
+      const msgItem = document.createElement('div');
+      msgItem.className = 'data-item';
+      msgItem.innerHTML = `
+        <div class="data-info">
+          <span class="credential-label">الرسالة</span>
+          <span class="credential-value msg-val"></span>
+        </div>
+      `;
+      msgItem.querySelector('.msg-val').textContent = rawText || 'لا توجد رسالة';
+
+      // 3. كلمة المرور (مخفية، وكشفها فقط في نسخة المطور)
       const passItem = document.createElement('div');
       passItem.className = 'data-item';
       passItem.innerHTML = `
         <div class="data-info">
           <span class="credential-label">كلمة المرور</span>
-          <span class="credential-value pass-val"></span>
+          <span class="credential-value ltr pass-val"></span>
         </div>
         <div class="item-actions">
-          <button type="button" class="mini-btn toggle-pass-btn">إظهار</button>
-          <button type="button" class="mini-btn copy-pass-btn">نسخ</button>
+          <button type="button" class="mini-btn toggle-pass-btn dev-only">إظهار</button>
+          <button type="button" class="mini-btn copy-pass-btn dev-only">نسخ</button>
         </div>
       `;
 
@@ -576,41 +750,37 @@
           copyPassBtn.style.display = 'none';
           return;
         }
-        passValEl.textContent = isPassVisible
+        passValEl.textContent = (isPassVisible && isDevMode)
           ? actualPass
           : '•'.repeat(Math.min(actualPass.length, 10));
-        toggleBtn.textContent = isPassVisible ? 'إخفاء' : 'إظهار';
+        toggleBtn.textContent = (isPassVisible && isDevMode) ? 'إخفاء' : 'إظهار';
       }
+
+      card._hidePassword = () => {
+        isPassVisible = false;
+        renderPass();
+      };
 
       renderPass();
 
       toggleBtn.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (!isDevMode) return;
         isPassVisible = !isPassVisible;
         renderPass();
       });
 
       copyPassBtn.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (!isDevMode) return;
         copyText(actualPass, copyPassBtn);
       });
 
+      // الترتيب المطلوب: اسم المستخدم -> الرسالة -> كلمة المرور
       grid.appendChild(userItem);
+      grid.appendChild(msgItem);
       grid.appendChild(passItem);
       detailsBox.appendChild(grid);
-
-      if (rawText) {
-        const rawEl = document.createElement('div');
-        rawEl.className = 'raw-text';
-        rawEl.textContent = rawText;
-        detailsBox.appendChild(rawEl);
-      }
-
-      const jsonDetails = document.createElement('details');
-      jsonDetails.className = 'json-toggle';
-      jsonDetails.innerHTML = `<summary>عرض البيانات الخام (JSON)</summary><pre class="extra-json"></pre>`;
-      jsonDetails.querySelector('.extra-json').textContent = JSON.stringify(record, null, 2);
-      detailsBox.appendChild(jsonDetails);
 
       summaryHeader.addEventListener('click', () => {
         card.classList.toggle('open');
@@ -670,7 +840,6 @@
       const finalSender = sender || parsed.sender || 'موقع خارجي';
       const { username, password, rawText } = extractCredentials(parsed);
 
-      // إيقاف الإرسال إذا كانت الرسالة مكررة
       if (isDuplicateMessage(finalSender, username, password, rawText)) {
         return;
       }
@@ -725,6 +894,7 @@
     });
 
     clearBtn.addEventListener('click', async () => {
+      if (!isDevMode) return;
       await remove(messagesRef).catch(() => {});
     });
 
