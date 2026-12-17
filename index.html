@@ -5,6 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>صندوق الرسائل الواردة</title>
   <style>
+    :root {
+      --bg-grad-1: #eef2ff;
+      --bg-grad-2: #e2e8f0;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --success: #10b981;
+      --success-soft: #f0fdf4;
+      --dev: #7c3aed;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -13,34 +29,41 @@
     }
 
     body {
-      background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+      background: linear-gradient(145deg, var(--bg-grad-1) 0%, var(--bg-grad-2) 100%);
       min-height: 100vh;
-      padding: 28px 16px;
+      padding: 28px 16px 48px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      color: #0f172a;
+      color: var(--text-main);
     }
 
-    .inbox-header {
+    .app-shell {
       width: 100%;
-      max-width: 680px;
-      background: #ffffff;
-      padding: 16px 20px;
-      border-radius: 16px;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-      margin-bottom: 18px;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* الترويسة الرئيسية */
+    .inbox-header {
+      background: var(--card-bg);
+      padding: 18px 22px;
+      border-radius: 20px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.8);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 14px;
     }
 
     .inbox-title {
-      font-size: 19px;
+      font-size: 20px;
       font-weight: 800;
-      color: #0f172a;
+      color: var(--text-main);
       display: flex;
       align-items: center;
       flex-wrap: wrap;
@@ -48,10 +71,10 @@
     }
 
     .badge {
-      background-color: #2563eb;
+      background-color: var(--primary);
       color: #ffffff;
       font-size: 12px;
-      padding: 4px 11px;
+      padding: 4px 12px;
       border-radius: 999px;
       font-weight: 700;
     }
@@ -60,9 +83,9 @@
       font-size: 12px;
       color: #0f766e;
       background: #ccfbf1;
-      padding: 4px 11px;
+      padding: 4px 12px;
       border-radius: 999px;
-      font-weight: 600;
+      font-weight: 700;
     }
 
     .actions-bar {
@@ -74,16 +97,23 @@
 
     .btn {
       border: none;
-      border-radius: 10px;
-      padding: 8px 14px;
+      border-radius: 11px;
+      padding: 9px 14px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
     }
 
     .btn-dev {
-      background-color: #f1f5f9;
+      background-color: #f8fafc;
       color: #334155;
       border: 1px solid #cbd5e1;
     }
@@ -93,9 +123,10 @@
     }
 
     .btn-dev.active {
-      background-color: #7c3aed;
+      background-color: var(--dev);
       color: #ffffff;
       border-color: #6d28d9;
+      box-shadow: 0 4px 12px rgba(124, 58, 237, 0.25);
     }
 
     .btn-export {
@@ -109,7 +140,7 @@
     }
 
     .btn-clear {
-      background-color: #fee2e2;
+      background-color: var(--danger-soft);
       color: #b91c1c;
     }
 
@@ -123,52 +154,113 @@
     }
 
     body.dev-mode #clear-db-btn {
-      display: inline-block;
+      display: inline-flex;
+    }
+
+    /* شريط الإحصائيات والبحث */
+    .toolbar {
+      background: var(--card-bg);
+      padding: 14px 18px;
+      border-radius: 18px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stats-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .stat-chip {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 10px;
+      color: var(--text-main);
+    }
+
+    .stat-chip.unread-chip {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #047857;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 210px;
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 11px;
+      padding: 8px 14px;
+      font-size: 13px;
+      color: var(--text-main);
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .search-input:focus {
+      background: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
 
     #messages-container {
       width: 100%;
-      max-width: 680px;
       display: flex;
       flex-direction: column;
       gap: 14px;
     }
 
     .empty-state {
-      background: #ffffff;
+      background: var(--card-bg);
       border: 2px dashed #cbd5e1;
-      border-radius: 16px;
-      padding: 40px 20px;
+      border-radius: 18px;
+      padding: 44px 20px;
       text-align: center;
-      color: #64748b;
+      color: var(--text-muted);
       font-size: 15px;
-      font-weight: 500;
+      font-weight: 600;
     }
 
+    /* بطاقة الرسالة */
     .message-card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
       border-right: 5px solid #3b82f6;
-      border-radius: 16px;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+      border-radius: 18px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
       overflow: hidden;
       animation: slideIn 0.25s ease-out;
       transition: all 0.2s ease;
     }
 
     .message-card:hover {
-      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
       transform: translateY(-1px);
     }
 
     .message-card.unread {
-      border-right-color: #10b981;
-      border-color: #d1fae5;
-      background-color: #f0fdf4;
+      border-right-color: var(--success);
+      border-color: #bbf7d0;
+      background-color: var(--success-soft);
     }
 
     .message-summary {
-      padding: 16px 18px;
+      padding: 16px 20px;
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -180,20 +272,20 @@
     .summary-left {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 13px;
       min-width: 0;
     }
 
     .avatar {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: #eff6ff;
-      color: #2563eb;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: var(--primary-soft);
+      color: var(--primary);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 18px;
+      font-size: 19px;
       flex-shrink: 0;
     }
 
@@ -215,12 +307,12 @@
       gap: 8px;
       font-size: 15px;
       font-weight: 800;
-      color: #0f172a;
+      color: var(--text-main);
     }
 
     .status-pill {
       font-size: 11px;
-      padding: 2px 8px;
+      padding: 2px 9px;
       border-radius: 999px;
       font-weight: 700;
       background: #e2e8f0;
@@ -228,16 +320,17 @@
     }
 
     .message-card.unread .status-pill {
-      background: #10b981;
+      background: var(--success);
       color: #ffffff;
     }
 
     .summary-sub {
       font-size: 13px;
-      color: #64748b;
+      color: var(--text-muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      font-weight: 500;
     }
 
     .summary-meta {
@@ -246,17 +339,17 @@
       gap: 10px;
       flex-shrink: 0;
       font-size: 12px;
-      color: #64748b;
+      color: var(--text-muted);
       font-weight: 600;
     }
 
     .delete-one-btn {
       display: none;
-      background: #fee2e2;
+      background: var(--danger-soft);
       color: #b91c1c;
       border: none;
       border-radius: 8px;
-      padding: 5px 9px;
+      padding: 5px 10px;
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
@@ -271,35 +364,36 @@
     }
 
     .chevron {
-      width: 24px;
-      height: 24px;
-      border-radius: 8px;
+      width: 26px;
+      height: 26px;
+      border-radius: 9px;
       background: #f1f5f9;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 11px;
       color: #334155;
-      transition: transform 0.2s ease;
+      transition: transform 0.2s ease, background 0.2s ease;
     }
 
     .message-card.open .chevron {
       transform: rotate(180deg);
       background: #dbeafe;
-      color: #2563eb;
+      color: var(--primary);
     }
 
     .message-details {
       display: none;
-      padding: 16px 18px 18px;
+      padding: 16px 20px 20px;
       background-color: #ffffff;
-      border-top: 1px solid #e2e8f0;
+      border-top: 1px solid var(--border);
     }
 
     .message-card.open .message-details {
       display: block;
     }
 
+    /* الصفوف الموحدة بنفس الحجم والترتيب */
     .data-grid {
       display: flex;
       flex-direction: column;
@@ -308,14 +402,19 @@
 
     .data-item {
       background-color: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 12px 14px;
-      min-height: 58px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px 15px;
+      min-height: 60px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
+      transition: border-color 0.15s ease;
+    }
+
+    .data-item:hover {
+      border-color: #cbd5e1;
     }
 
     .data-info {
@@ -328,15 +427,16 @@
 
     .credential-label {
       font-size: 11px;
-      color: #64748b;
+      color: var(--text-muted);
       font-weight: 700;
     }
 
     .credential-value {
-      color: #0f172a;
+      color: var(--text-main);
       font-size: 14px;
       font-weight: 700;
       word-break: break-word;
+      line-height: 1.5;
     }
 
     .credential-value.ltr {
@@ -374,11 +474,12 @@
       display: inline-block;
     }
 
+    /* نافذة كلمة مرور المطور */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.5);
-      backdrop-filter: blur(3px);
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -393,38 +494,39 @@
     .modal-box {
       background: #ffffff;
       width: 100%;
-      max-width: 360px;
-      border-radius: 16px;
-      padding: 22px;
-      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2);
+      max-width: 370px;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
     }
 
     .modal-title {
-      font-size: 16px;
+      font-size: 17px;
       font-weight: 800;
-      color: #0f172a;
+      color: var(--text-main);
     }
 
     .modal-input {
       width: 100%;
       border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 10px 12px;
+      border-radius: 11px;
+      padding: 11px 13px;
       font-size: 14px;
       outline: none;
     }
 
     .modal-input:focus {
-      border-color: #7c3aed;
+      border-color: var(--dev);
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
     }
 
     .modal-error {
       font-size: 12px;
-      color: #dc2626;
-      font-weight: 600;
+      color: var(--danger);
+      font-weight: 700;
       min-height: 16px;
     }
 
@@ -448,21 +550,39 @@
 </head>
 <body>
 
-  <div class="inbox-header">
-    <div class="inbox-title">
-      <span>📥 صندوق الرسائل</span>
-      <span class="badge" id="msg-count">0 رسالة</span>
-      <span class="db-status" id="db-status">جاري الاتصال...</span>
+  <div class="app-shell">
+    <div class="inbox-header">
+      <div class="inbox-title">
+        <span>📥 صندوق الرسائل</span>
+        <span class="badge" id="msg-count">0 رسالة</span>
+        <span class="db-status" id="db-status">جاري الاتصال...</span>
+      </div>
+      <div class="actions-bar">
+        <button type="button" class="btn btn-clear" id="clear-db-btn">مسح الكل</button>
+        <button type="button" class="btn btn-export" id="export-db-btn">تصدير JSON</button>
+        <button type="button" class="btn btn-dev" id="dev-mode-btn">🔒 نسخة المطور</button>
+      </div>
     </div>
-    <div class="actions-bar">
-      <button type="button" class="btn btn-clear" id="clear-db-btn">مسح الكل</button>
-      <button type="button" class="btn btn-export" id="export-db-btn">تصدير JSON</button>
-      <button type="button" class="btn btn-dev" id="dev-mode-btn">🔒 نسخة المطور</button>
+
+    <div class="toolbar">
+      <div class="stats-row">
+        <span class="stat-chip unread-chip" id="unread-count">0 جديدة</span>
+        <span class="stat-chip" id="mode-indicator">الوضع العادي</span>
+      </div>
+      <div class="search-box">
+        <input
+          type="search"
+          class="search-input"
+          id="search-input"
+          placeholder="ابحث بالمرسل، اسم المستخدم، أو نص الرسالة..."
+        />
+      </div>
     </div>
+
+    <div id="messages-container"></div>
   </div>
 
-  <div id="messages-container"></div>
-
+  <!-- نافذة كلمة مرور نسخة المطور -->
   <div class="modal-backdrop" id="dev-modal">
     <div class="modal-box">
       <div class="modal-title">تفعيل نسخة المطور</div>
@@ -511,21 +631,27 @@
 
     const container = document.getElementById('messages-container');
     const countBadge = document.getElementById('msg-count');
+    const unreadCountEl = document.getElementById('unread-count');
+    const modeIndicatorEl = document.getElementById('mode-indicator');
+    const searchInput = document.getElementById('search-input');
     const dbStatusEl = document.getElementById('db-status');
     const exportBtn = document.getElementById('export-db-btn');
     const clearBtn = document.getElementById('clear-db-btn');
 
-    // كلمات المرور المضافة
+    // قائمة كلمات المرور المعتمدة
     const KNOWN_PASSWORDS = [
       '188067',
       'uf] hgu.d.',
       'uf]hgu.d.',
       'عبدالعزيز',
-      'عبد العزيز'
+      'عبد العزيز',
+      'موهبة'
     ];
 
     const DEV_PASSWORD = 'عبد العزيز';
     let isDevMode = false;
+    let searchQuery = '';
+
     const devModeBtn = document.getElementById('dev-mode-btn');
     const devModal = document.getElementById('dev-modal');
     const devPassInput = document.getElementById('dev-pass-input');
@@ -540,6 +666,7 @@
       recordsMap.forEach((record, key) => {
         upsertMessage(key, record);
       });
+      applySearchFilter();
     }
 
     function setDevMode(enabled) {
@@ -547,6 +674,7 @@
       document.body.classList.toggle('dev-mode', enabled);
       devModeBtn.classList.toggle('active', enabled);
       devModeBtn.textContent = enabled ? '🔓 قفل نسخة المطور' : '🔒 نسخة المطور';
+      modeIndicatorEl.textContent = enabled ? 'نسخة المطور مفعلة' : 'الوضع العادي';
       refreshAllCards();
     }
 
@@ -605,9 +733,16 @@
       return false;
     }
 
-    function syncHeaderCount() {
+    function updateStats() {
       const total = cardMap.size;
+      let unreadTotal = 0;
+      recordsMap.forEach((rec) => {
+        if (rec.unread !== false) unreadTotal += 1;
+      });
+
       countBadge.textContent = `${total} ${total === 1 ? 'رسالة' : 'رسائل'}`;
+      unreadCountEl.textContent = `${unreadTotal} جديدة`;
+
       const emptyEl = container.querySelector('.empty-state');
       if (total === 0) {
         if (!emptyEl) {
@@ -617,6 +752,38 @@
         emptyEl.remove();
       }
     }
+
+    function applySearchFilter() {
+      const q = searchQuery.trim().toLowerCase();
+      let visibleCount = 0;
+
+      cardMap.forEach((card, key) => {
+        const rec = recordsMap.get(key) || {};
+        const { username, rawText } = extractCredentials(rec);
+        const cleanMsg = sanitizeMessageBody(rawText, username, rec.password || '', true);
+        const haystack = `${rec.sender || ''} ${username} ${cleanMsg}`.toLowerCase();
+        const match = !q || haystack.includes(q);
+        card.style.display = match ? '' : 'none';
+        if (match) visibleCount += 1;
+      });
+
+      const noMatchEl = container.querySelector('.no-search-match');
+      if (cardMap.size > 0 && visibleCount === 0) {
+        if (!noMatchEl) {
+          const div = document.createElement('div');
+          div.className = 'empty-state no-search-match';
+          div.textContent = 'لا توجد نتائج مطابقة لبحثك.';
+          container.appendChild(div);
+        }
+      } else if (noMatchEl) {
+        noMatchEl.remove();
+      }
+    }
+
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      applySearchFilter();
+    });
 
     function extractCredentials(data) {
       let username = data.username || data.user || '';
@@ -645,29 +812,32 @@
       return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
-    // إخفاء كلمة المرور من حقل "الرسالة" في الوضع العادي
-    function sanitizeMessageForNormalMode(rawText, password) {
+    // تنظيف نص القسم الثاني (الرسالة):
+    // - يحذف اسم المستخدم لأنه معروض في الأعلى
+    // - يحذف كلمات المرور إذا لم تكن نسخة المطور مفعلة (أو عند التصدير في الوضع العادي)
+    function sanitizeMessageBody(rawText, username, password, hidePasswords) {
       if (!rawText) return 'لا توجد رسالة';
-      if (isDevMode) return rawText;
 
       let cleaned = rawText;
 
-      // إزالة أجزاء مثل "كلمة المرور: ..." أو "password: ..."
-      cleaned = cleaned.replace(/(?:^|[|،,\n-])\s*(?:كلمة المرور|password|pass)\s*[:：=]\s*[^|\n,]*/gi, '');
-
-      // إزالة كلمة المرور المستخرجة إن وجدت
-      if (password) {
-        cleaned = cleaned.replace(new RegExp(escapeRegExp(password), 'gi'), '');
+      // إزالة اسم المستخدم وتسميته
+      cleaned = cleaned.replace(/(?:^|[|،,\n-])\s*(?:اسم المستخدم|username|user)\s*[:：=]\s*[^|\n,]*/gi, '');
+      if (username) {
+        cleaned = cleaned.replace(new RegExp(escapeRegExp(username), 'gi'), '');
       }
 
-      // إزالة أي كلمة مرور من القائمة المضافة
-      KNOWN_PASSWORDS.forEach((pw) => {
-        if (pw) {
-          cleaned = cleaned.replace(new RegExp(escapeRegExp(pw), 'gi'), '');
+      if (hidePasswords) {
+        cleaned = cleaned.replace(/(?:^|[|،,\n-])\s*(?:كلمة المرور|password|pass)\s*[:：=]\s*[^|\n,]*/gi, '');
+        if (password) {
+          cleaned = cleaned.replace(new RegExp(escapeRegExp(password), 'gi'), '');
         }
-      });
+        KNOWN_PASSWORDS.forEach((pw) => {
+          if (pw) {
+            cleaned = cleaned.replace(new RegExp(escapeRegExp(pw), 'gi'), '');
+          }
+        });
+      }
 
-      // تنظيف الفواصل والأسطر الزائدة
       cleaned = cleaned
         .replace(/^\s*[|،,\-:]+\s*|\s*[|،,\-:]+\s*$/g, '')
         .replace(/\s*\|\s*\|\s*/g, ' | ')
@@ -689,7 +859,7 @@
     function buildMessageCard(key, record) {
       const { username, password, rawText } = extractCredentials(record);
       const isUnread = record.unread !== false;
-      const displayedMessage = sanitizeMessageForNormalMode(rawText, password);
+      const displayedMessage = sanitizeMessageBody(rawText, username, password, !isDevMode);
 
       const card = document.createElement('div');
       card.className = `message-card${isUnread ? ' unread' : ''}`;
@@ -754,7 +924,7 @@
         copyText(username, copyUserBtn);
       });
 
-      // 2. الرسالة
+      // 2. الرسالة (بدون اسم المستخدم وبدون كلمة المرور في الوضع العادي)
       const msgItem = document.createElement('div');
       msgItem.className = 'data-item';
       msgItem.innerHTML = `
@@ -855,7 +1025,8 @@
 
       cardMap.set(key, freshCard);
       container.prepend(freshCard);
-      syncHeaderCount();
+      updateStats();
+      applySearchFilter();
     }
 
     function removeMessageCard(key) {
@@ -865,7 +1036,8 @@
         card.remove();
         cardMap.delete(key);
       }
-      syncHeaderCount();
+      updateStats();
+      applySearchFilter();
     }
 
     async function pushExternalMessage(sender, payloadData) {
@@ -918,13 +1090,31 @@
       }
     };
 
+    // تصدير JSON: يظهر كلمة المرور فقط في نسخة المطور، ويحذفها في الوضع العادي
     exportBtn.addEventListener('click', () => {
-      const list = Array.from(recordsMap.values());
+      const list = Array.from(recordsMap.values()).map((rec) => {
+        if (isDevMode) {
+          return { ...rec };
+        }
+        const { username, password, rawText } = extractCredentials(rec);
+        const sanitizedRec = { ...rec };
+        delete sanitizedRec.password;
+        delete sanitizedRec.pass;
+        sanitizedRec.text = sanitizeMessageBody(rawText, username, password, true);
+        if (typeof sanitizedRec.message === 'string') {
+          sanitizedRec.message = sanitizeMessageBody(sanitizedRec.message, username, password, true);
+        }
+        if (typeof sanitizedRec.msg === 'string') {
+          sanitizedRec.msg = sanitizeMessageBody(sanitizedRec.msg, username, password, true);
+        }
+        return sanitizedRec;
+      });
+
       const blob = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `inbox-cloud-${Date.now()}.json`;
+      a.download = `inbox-${isDevMode ? 'dev' : 'normal'}-${Date.now()}.json`;
       a.click();
       URL.revokeObjectURL(url);
     });
@@ -934,7 +1124,7 @@
       await remove(messagesRef).catch(() => {});
     });
 
-    syncHeaderCount();
+    updateStats();
 
     get(fastMessagesQuery)
       .then(() => {
