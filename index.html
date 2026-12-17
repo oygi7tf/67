@@ -51,7 +51,6 @@
       gap: 16px;
     }
 
-    /* الترويسة */
     .inbox-header {
       background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(10px);
@@ -153,7 +152,6 @@
       display: inline-flex;
     }
 
-    /* شريط التحكم والبحث والتصفية */
     .toolbar {
       background: var(--surface);
       padding: 14px 18px;
@@ -264,7 +262,6 @@
       font-weight: 600;
     }
 
-    /* بطاقة الرسالة */
     .message-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -501,7 +498,6 @@
       display: inline-block;
     }
 
-    /* نافذة كلمة مرور المطور */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -614,7 +610,6 @@
     <div id="messages-container"></div>
   </div>
 
-  <!-- نافذة كلمة مرور نسخة المطور -->
   <div class="modal-backdrop" id="dev-modal">
     <div class="modal-box">
       <div class="modal-title">تفعيل نسخة المطور</div>
@@ -670,34 +665,47 @@
     const clearBtn = document.getElementById('clear-db-btn');
     const filterTabs = document.querySelectorAll('.filter-tab');
 
-    async function sha256Hex(value) {
+    // دالة تشفير تدعم crypto.subtle وتعمل باحتياطي تلقائي إذا لم يكن متاحاً
+    async function computeDigest(value) {
+      const clean = String(value).trim();
       const encoder = new TextEncoder();
-      const data = encoder.encode(String(value).trim());
-      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-      return Array.from(new Uint8Array(hashBuffer))
-        .map((b) => b.toString(16).padStart(2, '0'))
-        .join('');
+      const bytes = encoder.encode(clean);
+
+      if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === 'function') {
+        const hashBuffer = await window.crypto.subtle.digest('SHA-256', bytes);
+        return 'sha256:' + Array.from(new Uint8Array(hashBuffer))
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join('');
+      }
+
+      // احتياطي FNV-1a 64-bit عند فتح الصفحة محلياً بدون سياق آمن
+      let h1 = 0xcbf29ce484222325n;
+      const prime = 0x100000001b3n;
+      const mask = 0xffffffffffffffffn;
+      for (const byte of bytes) {
+        h1 ^= BigInt(byte);
+        h1 = (h1 * prime) & mask;
+      }
+      return 'fnv64:' + h1.toString(16).padStart(16, '0');
     }
 
-    const DEV_PASSWORD_HASHES = new Set([
-      '2793207cd1c4c57ebfd5f4a531a847df7fe514873e3021a774746f5c96010f5f',
-      '42556b3a73b919f708384781f90f457054f9e2c144a01796521b5c9f01809e75',
-      '3c5328d77cb3a1f73b71989fc35d495392a8e4376ca0f029f1a6fe3e59e16873',
-      '825d9a1565fc2a8f6f5eb77211564aa3dc446c5e3a4254cd331c55a30df20b56',
-      '527541c9fb5e1fc6fa127e7f9888c0723479a441f861d98c24bcbeaa9e60a1e9',
-      'eb0f4b79217d63386a760b2fa2f99057c59d3bf0967e4f8c97ec4a28cc1577fb',
-      '6fd7b8f09c00fb9f92f64d09be84dc45e49fa32f5557c047cb7fa9b9f3c3fe02'
-    ]);
-
-    const KNOWN_PASSWORDS = [
-      '188067',
-      'عبدالعزيز',
+    const ALLOWED_DEV_PASSWORDS = [
       'عبد العزيز',
-      'uf] hgu.d.',
-      'uf]hgu.d.',
+      'عبدالعزيز',
+      '188067',
+      '1800',
       'موهبة',
-      '1800'
+      'uf] hgu.d.',
+      'uf]hgu.d.'
     ];
+
+    const KNOWN_PASSWORDS = [...ALLOWED_DEV_PASSWORDS];
+
+    let devDigestsSet = new Set();
+    (async () => {
+      const list = await Promise.all(ALLOWED_DEV_PASSWORDS.map((p) => computeDigest(p)));
+      devDigestsSet = new Set(list);
+    })();
 
     let isDevMode = false;
     let searchQuery = '';
@@ -750,8 +758,12 @@
         devError.textContent = 'يرجى إدخال كلمة المرور';
         return;
       }
-      const hashed = await sha256Hex(entered);
-      if (DEV_PASSWORD_HASHES.has(hashed)) {
+      if (devDigestsSet.size === 0) {
+        const list = await Promise.all(ALLOWED_DEV_PASSWORDS.map((p) => computeDigest(p)));
+        devDigestsSet = new Set(list);
+      }
+      const digest = await computeDigest(entered);
+      if (devDigestsSet.has(digest)) {
         devModal.classList.remove('open');
         setDevMode(true);
       } else {
@@ -970,7 +982,6 @@
       const grid = document.createElement('div');
       grid.className = 'data-grid';
 
-      // 1. اسم المستخدم
       const userItem = document.createElement('div');
       userItem.className = 'data-item';
       userItem.innerHTML = `
@@ -990,7 +1001,6 @@
         copyText(username, copyUserBtn);
       });
 
-      // 2. الرسالة
       const msgItem = document.createElement('div');
       msgItem.className = 'data-item';
       msgItem.innerHTML = `
@@ -1001,7 +1011,6 @@
       `;
       msgItem.querySelector('.msg-val').textContent = displayedMessage;
 
-      // 3. كلمة المرور
       const passItem = document.createElement('div');
       passItem.className = 'data-item';
       passItem.innerHTML = `
