@@ -418,6 +418,29 @@
       display: block;
     }
 
+    .details-footer {
+      margin-top: 12px;
+      display: flex;
+      justify-content: flex-start;
+      gap: 8px;
+    }
+
+    .mark-unread-btn {
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+      border-radius: 10px;
+      padding: 7px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mark-unread-btn:hover {
+      background: #d1fae5;
+    }
+
     .data-grid {
       display: flex;
       flex-direction: column;
@@ -665,7 +688,6 @@
     const clearBtn = document.getElementById('clear-db-btn');
     const filterTabs = document.querySelectorAll('.filter-tab');
 
-    // دالة تشفير تدعم crypto.subtle وتعمل باحتياطي تلقائي إذا لم يكن متاحاً
     async function computeDigest(value) {
       const clean = String(value).trim();
       const encoder = new TextEncoder();
@@ -678,7 +700,6 @@
           .join('');
       }
 
-      // احتياطي FNV-1a 64-bit عند فتح الصفحة محلياً بدون سياق آمن
       let h1 = 0xcbf29ce484222325n;
       const prime = 0x100000001b3n;
       const mask = 0xffffffffffffffffn;
@@ -840,7 +861,7 @@
         const filterOk = activeFilter === 'all' || (activeFilter === 'unread' && isUnread);
 
         const { username, rawText } = extractCredentials(rec);
-        const cleanMsg = sanitizeMessageBody(rawText, username, rec.password || '', true);
+        const cleanMsg = sanitizeMessageBody(rawText, username, rec.password || '');
         const haystack = `${rec.sender || ''} ${username} ${cleanMsg}`.toLowerCase();
         const searchOk = !q || haystack.includes(q);
 
@@ -894,7 +915,8 @@
       return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
-    function sanitizeMessageBody(rawText, username, password, hidePasswords) {
+    // إبقاء القسم الثاني مخصصاً للرسالة فقط (حذف اسم المستخدم وكلمة المرور في جميع الأوضاع)
+    function sanitizeMessageBody(rawText, username, password) {
       if (!rawText) return 'لا توجد رسالة';
 
       let cleaned = rawText;
@@ -904,17 +926,15 @@
         cleaned = cleaned.replace(new RegExp(escapeRegExp(username), 'gi'), '');
       }
 
-      if (hidePasswords) {
-        cleaned = cleaned.replace(/(?:^|[|،,\n-])\s*(?:كلمة المرور|password|pass)\s*[:：=]\s*[^|\n,]*/gi, '');
-        if (password) {
-          cleaned = cleaned.replace(new RegExp(escapeRegExp(password), 'gi'), '');
-        }
-        KNOWN_PASSWORDS.forEach((pw) => {
-          if (pw) {
-            cleaned = cleaned.replace(new RegExp(escapeRegExp(pw), 'gi'), '');
-          }
-        });
+      cleaned = cleaned.replace(/(?:^|[|،,\n-])\s*(?:كلمة المرور|password|pass)\s*[:：=]\s*[^|\n,]*/gi, '');
+      if (password) {
+        cleaned = cleaned.replace(new RegExp(escapeRegExp(password), 'gi'), '');
       }
+      KNOWN_PASSWORDS.forEach((pw) => {
+        if (pw) {
+          cleaned = cleaned.replace(new RegExp(escapeRegExp(pw), 'gi'), '');
+        }
+      });
 
       cleaned = cleaned
         .replace(/^\s*[|،,\-:]+\s*|\s*[|،,\-:]+\s*$/g, '')
@@ -937,7 +957,7 @@
     function buildMessageCard(key, record) {
       const { username, password, rawText } = extractCredentials(record);
       const isUnread = record.unread !== false;
-      const displayedMessage = sanitizeMessageBody(rawText, username, password, !isDevMode);
+      const displayedMessage = sanitizeMessageBody(rawText, username, password);
 
       const card = document.createElement('div');
       card.className = `message-card${isUnread ? ' unread' : ''}`;
@@ -982,6 +1002,7 @@
       const grid = document.createElement('div');
       grid.className = 'data-grid';
 
+      // 1. اسم المستخدم
       const userItem = document.createElement('div');
       userItem.className = 'data-item';
       userItem.innerHTML = `
@@ -1001,6 +1022,7 @@
         copyText(username, copyUserBtn);
       });
 
+      // 2. الرسالة فقط
       const msgItem = document.createElement('div');
       msgItem.className = 'data-item';
       msgItem.innerHTML = `
@@ -1011,6 +1033,7 @@
       `;
       msgItem.querySelector('.msg-val').textContent = displayedMessage;
 
+      // 3. كلمة المرور
       const passItem = document.createElement('div');
       passItem.className = 'data-item';
       passItem.innerHTML = `
@@ -1063,13 +1086,41 @@
       grid.appendChild(passItem);
       detailsBox.appendChild(grid);
 
+      // زر تصنيف الرسالة كغير مقروءة
+      const footer = document.createElement('div');
+      footer.className = 'details-footer';
+      const markUnreadBtn = document.createElement('button');
+      markUnreadBtn.type = 'button';
+      markUnreadBtn.className = 'mark-unread-btn';
+      markUnreadBtn.textContent = 'تحديد كغير مقروء';
+      markUnreadBtn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const currentRec = recordsMap.get(key) || record;
+        const updatedRec = { ...currentRec, unread: true };
+        recordsMap.set(key, updatedRec);
+        card.classList.remove('open');
+        card.classList.add('unread');
+        summaryHeader.querySelector('.status-pill').textContent = 'جديدة';
+        summaryHeader.querySelector('.avatar').textContent = '✉️';
+        subEl.textContent = 'اضغط لعرض التفاصيل';
+        updateStats();
+        applyFilters();
+        await update(ref(rtdb, `messages/${key}`), { unread: true }).catch(() => {});
+      });
+      footer.appendChild(markUnreadBtn);
+      detailsBox.appendChild(footer);
+
       summaryHeader.addEventListener('click', () => {
         card.classList.toggle('open');
         if (card.classList.contains('unread')) {
+          const currentRec = recordsMap.get(key) || record;
+          recordsMap.set(key, { ...currentRec, unread: false });
           card.classList.remove('unread');
           summaryHeader.querySelector('.status-pill').textContent = 'مقروءة';
           summaryHeader.querySelector('.avatar').textContent = '📩';
           subEl.textContent = username ? `المستخدم: ${username}` : 'تمت القراءة';
+          updateStats();
+          applyFilters();
           update(ref(rtdb, `messages/${key}`), { unread: false }).catch(() => {});
         }
       });
